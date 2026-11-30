@@ -1,0 +1,42 @@
+[
+ {
+  "group_id": 383242,
+  "last_update_date": 1691625600000,
+  "layer_id": 5886432,
+  "legal_area": 6192.0089,
+  "mavat_code": 660,
+  "mavat_name": "קרקע חקלאית",
+  "mp_id": 6001025679.0,
+  "num": "3",
+  "objectid": 272986,
+  "pl_id": 6005312700.0,
+  "pl_name": "מושב נועם משק מס' 63",
+  "pl_number": "631-0783894",
+  "pl_order_print_version": 21.0,
+  "pl_tasrit_prn_version": 14.0,
+  "shape_area": 6192.00152885,
+  "shape_length": 378.53442607,
+  "station": 3010.0,
+  "station_desc": "אישור"
+ },
+ {
+  "group_id": 334759,
+  "last_update_date": 1638662400000,
+  "layer_id": 4615196,
+  "legal_area": 81782.8746,
+  "mavat_code": 995,
+  "mavat_name": "יעוד עפ\"י תכנית מאושרת אחרת",
+  "mp_id": 6000693805.0,
+  "num": "10",
+  "objectid": 197797,
+  "pl_id": 6005157184.0,
+  "pl_name": "פעילות לא-חקלאית (פל\"ח) בנחלות במושבי המועצה האזורית שפיר",
+  "pl_number": "631-0502286",
+  "pl_order_print_version": 54.0,
+  "pl_tasrit_prn_version": 27.0,
+  "shape_area": 81782874.40195179,
+  "shape_length": 97517.90524816,
+  "station": 3010.0,
+  "station_desc": "אישור"
+ }
+]
