@@ -1,39 +1,41 @@
-=== gush 2502 helka 4 ===
-GET 200 1749 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
-   parcel attributes: {"objectid": 644406, "name": "4/2502/0", "retiredbyrecord": null, "statedarea": 14727, "globalid": "{BF0A3837-9408-4E2F-A5C3-B24D74B2948E}", "parcelnumber": 4, "landtype": 1, "blocknumber": 2502, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{F849A49E-8C22-40CF-A7D0-A4ECFFD6B899}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{F849A49E-8C22-40CF-A7D0-A4ECFFD6B899}", "topocadurl": "https://topocad.go
-   area: 14718.5 m2 = 14.718 dunam
-GET 200 3150099 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.663689930464486%2C31.74190905816764%2C34.67239808430633%2C31.749424161775202&bboxSR=4326&imageSR=3
-   imagery at 0.55 m/px
-wrote out/tza_2502_4.png 3180258
-GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=168215.504%2C627826.9541%2C169044.7589%2C628656.209&bboxSR=2039&imageSR=2039&size=1500%2C1500&fo
-wrote out/tza_2502_4_yeud.png 3175936
-POST 200 72 yeud intersect query
+=== gush 7801 helka 4 ===
+GET 200 1720 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
+   parcel attributes: {"objectid": 648396, "name": "4/7801/0", "retiredbyrecord": null, "statedarea": 4077, "globalid": "{76E70511-03C3-492C-8414-D41283A3F589}", "parcelnumber": 4, "landtype": 1, "blocknumber": 7801, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{401BE584-0224-4D72-B398-940FED848DF6}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{401BE584-0224-4D72-B398-940FED848DF6}", "topocadurl": "https://topocad.gov
+   area: 4093.5 m2 = 4.094 dunam
+GET 500 643 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.92781138153685%2C32.25931596436003%2C34.934755300133546%2C32.265246235165826&bboxSR=4326&imageSR=3
+GET 500 643 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.92781138153685%2C32.25931596436003%2C34.934755300133546%2C32.265246235165826&bboxSR=4326&imageSR=3
+GET 200 2799426 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.92781138153685%2C32.25931596436003%2C34.934755300133546%2C32.265246235165826&bboxSR=4326&imageSR=3
+   imagery at 0.50 m/px
+wrote out/tza_7801_4.png 3496316
+GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=193390.19945%2C685107.6468%2C194046.16195%2C685763.6093&bboxSR=2039&imageSR=2039&size=1500%2C150
+wrote out/tza_7801_4_yeud.png 3491381
+POST 200 98 yeud intersect query
    breakdown: []
-GET 200 72 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=168215.504%2C627826.9541%2C169044.7589%2C628656.209&geometryType=esriGeometryEnvelope&inSR=
+GET 200 2321 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=193390.19945%2C685107.6468%2C194046.16195%2C685763.6093&geometryType=esriGeometryEnvelope&i
 land-use records in view: 0
-=== gush 8502 helka 33 ===
-GET 200 1716 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
-   parcel attributes: {"objectid": 565935, "name": "33/8502/0", "retiredbyrecord": null, "statedarea": 10244, "globalid": "{8CACD5F8-3EBA-41C1-A8AD-C1AEA1B120B6}", "parcelnumber": 33, "landtype": 1, "blocknumber": 8502, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{03E5CEF0-EA8F-4087-BDC9-54DDCE802F7E}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{03E5CEF0-EA8F-4087-BDC9-54DDCE802F7E}", "topocadurl": "https://topocad.
-   area: 10249.7 m2 = 10.250 dunam
-GET 200 3135596 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.95341686660633%2C32.32406850472841%2C34.96145265663449%2C32.330922993076044&bboxSR=4326&imageSR=38
-   imagery at 0.51 m/px
-wrote out/tza_8502_33.png 3130353
-GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=195819.7523%2C692282.369%2C196578.1323%2C693040.749&bboxSR=2039&imageSR=2039&size=1500%2C1500&fo
-wrote out/tza_8502_33_yeud.png 3125306
-POST 200 72 yeud intersect query
+=== gush 5717 helka 61 ===
+GET 200 1890 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
+   parcel attributes: {"objectid": 854013, "name": "61/5717/0", "retiredbyrecord": null, "statedarea": 25608, "globalid": "{3FFC3F9B-6ED0-4BFB-939F-C9E7B823827D}", "parcelnumber": 61, "landtype": 1, "blocknumber": 5717, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{99490E92-201D-4A71-9DC3-070A88AA8350}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{99490E92-201D-4A71-9DC3-070A88AA8350}", "topocadurl": "https://topocad.
+   area: 25591.7 m2 = 25.592 dunam
+GET 200 3843879 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.91812504592333%2C31.97160132191865%2C34.92855601834624%2C31.980538818891905&bboxSR=4326&imageSR=38
+   imagery at 0.66 m/px
+wrote out/tza_5717_61.png 3850892
+GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=192392.73015000005%2C653205.1356%2C193381.23314999996%2C654193.6386&bboxSR=2039&imageSR=2039&siz
+wrote out/tza_5717_61_yeud.png 3845134
+POST 200 98 yeud intersect query
    breakdown: []
-GET 200 72 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=195819.7523%2C692282.369%2C196578.1323%2C693040.749&geometryType=esriGeometryEnvelope&inSR=
+GET 200 2321 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=192392.73015000005%2C653205.1356%2C193381.23314999996%2C654193.6386&geometryType=esriGeomet
 land-use records in view: 0
-=== gush 894 helka 12 ===
-GET 200 1839 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
-   parcel attributes: {"objectid": 108135, "name": "12/894/0", "retiredbyrecord": null, "statedarea": 10685, "globalid": "{1EBF5625-9D4A-42B6-A7B0-D32DBDB09EF9}", "parcelnumber": 12, "landtype": 1, "blocknumber": 894, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{63F39766-6DA4-40E9-A666-A0DA3EF041CE}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{63F39766-6DA4-40E9-A666-A0DA3EF041CE}", "topocadurl": "https://topocad.go
-   area: 10667.8 m2 = 10.668 dunam
-GET 200 3629948 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.59223079528498%2C31.47986778548319%2C34.60041182092794%2C31.486956840428192&bboxSR=4326&imageSR=38
-   imagery at 0.52 m/px
-wrote out/tza_894_12.png 3654825
-GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=161281.3002%2C598806.544%2C162063.0402%2C599588.284&bboxSR=2039&imageSR=2039&size=1500%2C1500&fo
-wrote out/tza_894_12_yeud.png 3652905
-POST 200 72 yeud intersect query
+=== gush 1695 helka 124 ===
+GET 200 1926 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
+   parcel attributes: {"objectid": 120647, "name": "124/1695/0", "retiredbyrecord": null, "statedarea": 10182, "globalid": "{3A143EE3-748B-4502-8BE9-6C43FEABE3ED}", "parcelnumber": 124, "landtype": 1, "blocknumber": 1695, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{CF784830-0B12-4CBD-97D4-0689AC9B6FF3}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{CF784830-0B12-4CBD-97D4-0689AC9B6FF3}", "topocadurl": "https://topoca
+   area: 10177.1 m2 = 10.177 dunam
+GET 200 2694141 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.791291342520424%2C31.65012106637191%2C34.8001373182837%2C31.657744688353322&bboxSR=4326&imageSR=38
+   imagery at 0.56 m/px
+wrote out/tza_1695_124.png 2734447
+GET 200 12248 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=180268.39625%2C617596.1714%2C181110.58875%2C618438.3639&bboxSR=2039&imageSR=2039&size=1500%2C150
+wrote out/tza_1695_124_yeud.png 2729608
+POST 200 98 yeud intersect query
    breakdown: []
-GET 200 72 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=161281.3002%2C598806.544%2C162063.0402%2C599588.284&geometryType=esriGeometryEnvelope&inSR=
+GET 200 2321 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=180268.39625%2C617596.1714%2C181110.58875%2C618438.3639&geometryType=esriGeometryEnvelope&i
 land-use records in view: 0
