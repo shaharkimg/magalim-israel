@@ -90,6 +90,19 @@ select tt.ok(:'u1_platform' = 'android' and :'u1_installed' = 't', 'per-user pla
 select tt.ok(:'u1_last_active_at'::timestamptz > now() - interval '1 hour', 'last active time');
 select tt.ok(:u1_active_days_30d = 2, 'active days in 30');
 
+-- ---- השלמת ההיכרות נשמרת בשרת: משתמש מעדכן את עצמו בלבד
+set role authenticated;
+select tt.as_user('a0a0a0a0-0000-0000-0000-0000000000b3');
+update public.profiles set onboarding_completed = true where id = 'a0a0a0a0-0000-0000-0000-0000000000b3';
+update public.profiles set onboarding_completed = true where id = 'a0a0a0a0-0000-0000-0000-0000000000b4';
+reset role;
+select tt.ok((select onboarding_completed from public.profiles where id = 'a0a0a0a0-0000-0000-0000-0000000000b3'), 'a user can mark their own onboarding as done');
+select tt.ok(not (select onboarding_completed from public.profiles where id = 'a0a0a0a0-0000-0000-0000-0000000000b4'), 'a user cannot mark someone else''s onboarding');
+set role authenticated;
+select tt.as_user('a0a0a0a0-0000-0000-0000-0000000000a1');
+select (public.get_admin_insights() #>> '{users,onboarded}')::int as onb \gset
+select tt.ok(:onb = 3, 'the dashboard counts it (2 seeded + 1 just saved)');
+
 select public.get_visitor_stats() as v \gset
 select tt.ok((:'v'::jsonb ->> 'member_visits_7d')::int = 2 and (:'v'::jsonb ->> 'guest_visits_7d')::int = 1, 'visitor stats split members and guests correctly');
 reset role;
