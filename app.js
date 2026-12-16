@@ -2866,7 +2866,6 @@ function renderAdminInsights(d){
     <p class="adm-foot">${admNum(u.never_returned)} משתמשים לא חזרו אחרי היום הראשון · ${admNum(u.dormant_30d)} היו פעילים בעבר ולא נכנסו 30 יום</p>`;
   // ---- הפעלה: אחוז מהרשומים שעשו כל דבר
   $("admActivation").innerHTML = admHBars([
-    { label:"השלימו את ההיכרות", n:u.onboarded },
     { label:"ביצעו צ׳ק-אין", n:u.with_checkin },
     { label:"שמרו יעד לרשימת המשאלות", n:u.with_save },
     { label:"הפעילו התראות למכשיר", n:u.with_push },
@@ -3037,7 +3036,6 @@ function renderAdminUsers(){
         <div><dt>פעולות ב-30 יום</dt><dd>${admNum(u.events_30d)}</dd></div>
         <div><dt>תגים</dt><dd>${admNum(u.badges)}</dd></div>
         <div><dt>חברים</dt><dd>${admNum(u.friends)}</dd></div>
-        <div><dt>היכרות</dt><dd>${u.onboarded ? "הושלמה" : "לא הושלמה"}</dd></div>
         <div><dt>התראות</dt><dd>${u.has_push ? "מופעלות" : "כבויות"}</dd></div>
         <div><dt>מכשיר</dt><dd>${u.platform ? (ADM_PLATFORM_LABELS[u.platform]||escapeHtml(u.platform)) : "—"}${u.installed ? " · מותקנת" : ""}</dd></div>
       </dl>` : "";
@@ -3058,7 +3056,7 @@ function renderAdminUsers(){
 function exportAdminUsersCsv(){
   const cols = [["name","שם"],["email","אימייל"],["created_at","הצטרפות"],["last_active_at","פעילות אחרונה"],["last_sign_in_at","התחברות אחרונה"],
     ["sessions_30d","כניסות 30 יום"],["active_days_30d","ימים פעילים 30 יום"],["events_30d","פעולות 30 יום"],["checkins","צ׳ק-אינים"],["saves","שמורים"],
-    ["points","נקודות"],["badges","תגים"],["friends","חברים"],["has_push","התראות"],["onboarded","השלים היכרות"],["platform","מכשיר"],["installed","אפליקציה מותקנת"],
+    ["points","נקודות"],["badges","תגים"],["friends","חברים"],["has_push","התראות"],["platform","מכשיר"],["installed","אפליקציה מותקנת"],
     ["account_status","סטטוס"],["is_admin","מנהל"]];
   const cell = v=>{
     if(v==null) return "";
