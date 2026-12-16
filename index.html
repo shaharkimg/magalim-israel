@@ -507,6 +507,10 @@ button{font-family:inherit;}
   .dest-preview,.discovery-section{display:none;}
   /* מסכי-גלילה בדסקטופ: עמודת-קריאה של 720px במרכז (הגלילה נשארת בקצה), כמו עמוד במגזין */
   .view > .scroll-area{padding-inline:max(var(--space-6), calc((100% - 720px) / 2));}
+  /* לוח הניהול בדסקטופ: עמודה של 880px, ארבעה אריחים בשורה */
+  .admin-screen{padding-inline:max(var(--space-6), calc((100% - 880px) / 2));}
+  .admin-screen .adm-tiles{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .admin-screen .adm-tiles-3{grid-template-columns:repeat(3,minmax(0,1fr));}
 
   .feature{margin-inline:0;border-radius:var(--radius-hero);overflow:hidden;}
   .feature-media{height:min(60vh, 520px);}
@@ -825,6 +829,101 @@ button{font-family:inherit;}
 .admin-user-sub{font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
 .admin-badge{font-size:12px;font-weight:700;padding:1px var(--space-2);border-radius:999px;background:var(--accent-light,var(--bg-elevated));color:var(--accent);}
 .admin-badge.suspended{background:#fbe8e3;color:#b3432e;}
+/* ---------- לוח ניהול ---------- */
+/* צבע-סדרה אחד לכל הגרפים: הירוק של הטקסט (5.4:1 על בהיר, 9.5:1 על כהה) - עומד בניגודיות לגרפיקה */
+.admin-screen{--chart:var(--go-text);}
+.admin-screen .overlay-title{margin-bottom:var(--space-2);}
+.admin-screen .section-head h2{font-size:17px;color:var(--text);}
+.adm-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);font-size:13px;color:var(--text-muted);margin-bottom:var(--space-3);}
+.seg.adm-tabs{flex:none;margin-bottom:var(--space-2);position:sticky;top:calc(var(--space-5) * -1);z-index:3;box-shadow:0 0 0 6px var(--bg);}
+.admin-screen > *{flex-shrink:0;}
+.adm-user .admin-user-sub.adm-when{white-space:normal;}
+.adm-tabs button{font-size:13.5px;min-height:42px;white-space:nowrap;padding-inline:4px;}
+.adm-notice{display:flex;gap:var(--space-2);align-items:flex-start;background:color-mix(in srgb, var(--warn) 14%, transparent);border-radius:var(--radius-input);padding:var(--space-3);font-size:14px;line-height:1.55;margin-top:var(--space-3);}
+.adm-notice .ui-ic{color:var(--warn);opacity:1;margin-top:3px;}
+.adm-notice code{font-size:12.5px;background:var(--bg-sunk);padding:1px 5px;border-radius:5px;}
+.adm-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-top:var(--space-4);}
+.adm-tiles-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.adm-tile{background:var(--surface-1);border-radius:var(--radius-input);padding:var(--space-3);min-width:0;}
+.adm-tile-v{font:700 34px/1 var(--font-display);font-variant-numeric:tabular-nums lining-nums;color:var(--text);}
+.adm-tiles-3 .adm-tile-v{font-size:28px;}
+.adm-tile-l{font-size:13.5px;font-weight:600;margin-top:6px;color:var(--text);}
+.adm-tile-h{font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.35;}
+.adm-sub{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);font-size:13.5px;font-weight:600;color:var(--text);margin:var(--space-4) 0 var(--space-2);}
+.adm-sub small{font-weight:500;color:var(--text-muted);font-size:12.5px;}
+.adm-foot{font-size:12.5px;color:var(--text-muted);margin:var(--space-2) 0 0;line-height:1.5;}
+.adm-metric-chips{gap:6px;}
+.adm-metric-chips .chip{min-height:36px;padding:4px 12px;font-size:13.5px;}
+/* עמודות אנכיות */
+.adm-chart{margin:0;position:relative;}
+.adm-chart-max{position:absolute;top:-2px;inset-inline-start:0;font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.adm-bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:132px;padding-top:16px;border-bottom:1px solid var(--rule);
+  background:linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px) 0 16px / 100% 100% no-repeat;touch-action:pan-y;cursor:crosshair;}
+.adm-bars.is-dense{gap:2px;}
+.adm-bar{flex:1;min-width:0;background:var(--chart);border-radius:4px 4px 0 0;opacity:.78;transition:opacity .12s;}
+.adm-bar.is-marked{opacity:1;}
+.adm-bar.is-hover{opacity:1;box-shadow:0 0 0 2px var(--bg);}
+.adm-tipbox{position:absolute;top:-6px;z-index:2;white-space:nowrap;background:var(--text);color:var(--bg);font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:8px;pointer-events:none;box-shadow:0 6px 16px -6px var(--shadow);}
+.adm-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:4px;font-variant-numeric:tabular-nums;}
+.adm-table{margin-top:var(--space-1);font-size:12.5px;color:var(--text-muted);}
+.adm-table summary{cursor:pointer;display:inline-block;min-height:32px;padding:6px 0;}
+.adm-table table{width:100%;border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums;}
+.adm-table th,.adm-table td{text-align:start;padding:3px 6px;border-bottom:1px solid var(--rule-soft);font-weight:500;}
+/* עמודות אופקיות */
+.adm-hbars{display:flex;flex-direction:column;gap:12px;margin-top:var(--space-2);}
+.adm-hbar-top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-3);font-size:14px;margin-bottom:5px;}
+.adm-hbar-label{min-width:0;}
+.adm-hbar-val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.adm-hbar-val small{font-weight:500;color:var(--text-muted);margin-inline-start:4px;}
+.adm-hbar-val small::before{content:"· ";}
+.adm-hbar-track{height:8px;border-radius:8px;background:var(--bg-sunk);overflow:hidden;}
+.adm-hbar-track i{display:block;height:100%;background:var(--chart);border-radius:8px;}
+.adm-hbar-note{font-size:12px;color:var(--text-muted);margin-top:3px;}
+/* שימור */
+.adm-rets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);}
+.adm-ret{background:var(--surface-1);border-radius:var(--radius-input);padding:var(--space-3);}
+.adm-ret-v{font:700 34px/1 var(--font-display);font-variant-numeric:lining-nums;}
+.adm-ret-l{font-size:13px;font-weight:600;margin:6px 0 8px;}
+.adm-ret-b{font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.35;}
+/* רשימות */
+.adm-list{display:flex;flex-direction:column;}
+.adm-row{display:grid;grid-template-columns:1fr auto 76px;align-items:baseline;gap:var(--space-3);padding:10px 0;border-bottom:1px solid var(--rule-soft);font-size:14.5px;}
+.adm-row b{font-variant-numeric:tabular-nums;}
+.adm-row small{color:var(--text-muted);font-size:12px;text-align:end;}
+.adm-rank{list-style:none;margin:0;padding:0;counter-reset:r;}
+.adm-rank li{display:grid;grid-template-columns:24px 1fr auto;grid-template-areas:"n name val" "n sub sub";align-items:baseline;column-gap:var(--space-2);padding:10px 0;border-bottom:1px solid var(--rule-soft);}
+.adm-rank li::before{counter-increment:r;content:counter(r);grid-area:n;font:700 22px/1 var(--font-display);color:var(--text-muted);}
+.adm-rank-name{grid-area:name;font-weight:600;color:var(--text);text-decoration:none;min-width:0;}
+.adm-rank b{grid-area:val;font-variant-numeric:tabular-nums;}
+.adm-rank small{grid-area:sub;font-size:12px;color:var(--text-muted);}
+.adm-msgs{display:flex;flex-direction:column;gap:var(--space-2);}
+.adm-msg{background:var(--surface-1);border-radius:var(--radius-input);padding:var(--space-3);font-size:14px;line-height:1.55;overflow-wrap:anywhere;}
+.adm-msg-meta{font-size:12px;color:var(--text-muted);margin-bottom:3px;}
+.adm-msg.is-error{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;text-align:left;}
+/* משתמשים */
+.adm-users-tools{display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-4);}
+.adm-user-filters{gap:6px;}
+.adm-user-filters .chip{min-height:36px;padding:4px 12px;font-size:13.5px;}
+.adm-chip-n{font-variant-numeric:tabular-nums;opacity:.75;font-weight:500;}
+.adm-users-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);}
+.adm-sort{display:flex;align-items:center;gap:var(--space-2);font-size:13.5px;color:var(--text-muted);}
+.adm-sort select{min-height:40px;padding:6px 10px;width:auto;font-size:14px;}
+.adm-users-count{font-size:12.5px;color:var(--text-muted);margin:var(--space-3) 0 var(--space-1);}
+.adm-user{border-bottom:1px solid var(--rule-soft);}
+.adm-user > summary{list-style:none;cursor:pointer;background:transparent;border:0;border-radius:0;margin:0;padding:var(--space-3) 0;}
+.adm-user > summary::-webkit-details-marker{display:none;}
+.adm-user[open] > summary{padding-bottom:var(--space-2);}
+.adm-status{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;align-self:flex-start;}
+.adm-status-today,.adm-status-week{background:var(--forest-mist);color:var(--go-text);}
+.adm-status-month{background:var(--bg-sunk);color:var(--text);}
+.adm-status-dormant{background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--text);}
+.adm-status-never{background:var(--bg-sunk);color:var(--text-muted);}
+.adm-user-stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text-muted);padding:0 0 var(--space-2) 0;margin-inline-start:50px;}
+.adm-user-stats b{color:var(--text);font-variant-numeric:tabular-nums;}
+.adm-user-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px var(--space-3);margin:0 0 var(--space-3) 50px;padding:var(--space-3);background:var(--surface-1);border-radius:var(--radius-input);font-size:13px;}
+.adm-user-detail dt{color:var(--text-muted);font-size:12px;}
+.adm-user-detail dd{margin:1px 0 0;font-weight:600;}
+@media (max-width:360px){ .adm-tiles-3,.adm-rets{grid-template-columns:repeat(2,minmax(0,1fr));} .adm-user-stats,.adm-user-detail{margin-inline-start:0;} }
 .adm-lm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px var(--space-3);margin:10px 0 14px;}
 .adm-lm-loc-info{font-size:13.5px;color:var(--text-muted);min-height:18px;line-height:1.5;}
 .adm-lm-loc-info.warn{color:var(--danger);}
@@ -1649,11 +1748,73 @@ input[type=file]{display:none;}
   <div class="admin-screen hidden" id="adminScreen" role="dialog" aria-modal="true" aria-labelledby="adminScreenHeading">
     <button class="sheet-close" id="adminCloseBtn" style="position:absolute;top:16px;left:16px;" aria-label="סגור">✕</button>
     <h1 id="adminScreenHeading" class="overlay-title">לוח ניהול</h1>
-    <div class="stat-grid" id="adminStats"></div>
-    <div class="section-head"><h2>כניסות לאפליקציה (כולל אורחים)</h2></div>
-    <div class="stat-grid" id="adminVisitorStats"></div>
-    <div class="section-head"><h2>אירועים (7 ימים אחרונים)</h2></div>
-    <div class="stat-grid" id="adminEventStats"></div>
+    <div class="adm-meta">
+      <span id="admUpdatedAt" aria-live="polite">טוען נתונים…</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="admRefreshBtn">רענון</button>
+    </div>
+    <!-- ארבעה מדורים: שימוש (האם משתמשים באמת), משתמשים (שורה לכל אחד), תוכן ומערכת, והגדרות.
+         הנתונים מגיעים מ-get_admin_insights / get_admin_users_activity (migrations_admin_insights.sql). -->
+    <div class="seg adm-tabs" id="admTabs" role="tablist" aria-label="מדורי לוח הניהול">
+      <button type="button" role="tab" id="admTabUsage" aria-controls="admPanelUsage" aria-selected="true" class="active" data-adm-tab="Usage">שימוש</button>
+      <button type="button" role="tab" id="admTabUsers" aria-controls="admPanelUsers" aria-selected="false" data-adm-tab="Users">משתמשים</button>
+      <button type="button" role="tab" id="admTabContent" aria-controls="admPanelContent" aria-selected="false" data-adm-tab="Content">תוכן ומערכת</button>
+      <button type="button" role="tab" id="admTabSettings" aria-controls="admPanelSettings" aria-selected="false" data-adm-tab="Settings">הגדרות</button>
+    </div>
+
+    <section class="adm-panel" id="admPanelUsage" role="tabpanel" aria-labelledby="admTabUsage">
+      <div id="admNotice"></div>
+      <div id="admInsightsBody">
+      <div id="admPulse"></div>
+      <div class="section-head"><h2>30 הימים האחרונים</h2></div>
+      <div id="admDaily"></div>
+      <div class="section-head"><h2>האם חוזרים?</h2></div>
+      <div id="admRetention"></div>
+      <div class="section-head"><h2>מה המשתמשים כבר עשו</h2></div>
+      <div id="admActivation"></div>
+      <div class="section-head"><h2>המסלול בתוך האפליקציה (30 יום)</h2></div>
+      <div id="admFunnel"></div>
+      <div class="section-head"><h2>מתי נכנסים</h2></div>
+      <div id="admWhen"></div>
+      <div class="section-head"><h2>מכשירים וסוגי כניסה</h2></div>
+      <div id="admDevices"></div>
+      <div class="section-head"><h2>שימוש בתכונות (30 יום)</h2></div>
+      <div id="admFeatures"></div>
+      </div>
+      <div class="section-head"><h2>כניסות לאפליקציה (כולל אורחים)</h2></div>
+      <div class="stat-grid" id="adminVisitorStats"></div>
+    </section>
+
+    <section class="adm-panel hidden" id="admPanelUsers" role="tabpanel" aria-labelledby="admTabUsers">
+      <div id="admUsersSummary"></div>
+      <div class="adm-users-tools">
+        <input class="text-input" type="search" id="admUserSearch" placeholder="חיפוש לפי שם או אימייל" aria-label="חיפוש משתמש" autocomplete="off">
+        <div class="chip-row adm-user-filters" id="admUserFilters" role="group" aria-label="סינון משתמשים"></div>
+        <div class="adm-users-row">
+          <label class="adm-sort"><span>מיון</span>
+            <select class="text-input" id="admUserSort" aria-label="מיון משתמשים">
+              <option value="active">פעילות אחרונה</option>
+              <option value="joined">הצטרפות</option>
+              <option value="sessions">כניסות ב-30 יום</option>
+              <option value="checkins">צ׳ק-אינים</option>
+              <option value="points">נקודות</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-outline btn-sm" id="admUsersCsvBtn">ייצוא ל-CSV</button>
+        </div>
+      </div>
+      <div class="adm-users-count" id="admUsersCount" aria-live="polite"></div>
+      <div id="adminUsersList"></div>
+    </section>
+
+    <section class="adm-panel hidden" id="admPanelContent" role="tabpanel" aria-labelledby="admTabContent">
+      <div id="admContent"></div>
+      <div class="section-head"><h2>סיכומים מצטברים</h2></div>
+      <div id="admTotals"></div>
+      <div class="section-head"><h2>בריאות המערכת ופניות</h2></div>
+      <div id="admHealth"></div>
+    </section>
+
+    <section class="adm-panel hidden" id="admPanelSettings" role="tabpanel" aria-labelledby="admTabSettings">
     <div class="section-head"><h2>הגדרות הרשמה</h2></div>
     <div class="privacy-toggle-row" style="margin-bottom:10px;">
       <span>הרשמה פתוחה</span>
@@ -1721,8 +1882,7 @@ input[type=file]{display:none;}
       <button type="submit" class="btn btn-primary btn-block" id="admMysterySubmit">שמירת החידה</button>
       <div class="auth-note" id="admMysteryNote" style="margin-top:10px;"></div>
     </form>
-    <div class="section-head"><h2>משתמשים אחרונים</h2></div>
-    <div id="adminUsersList"></div>
+    </section>
   </div>
 
   <div class="full-overlay hidden" id="editProfileScreen" role="dialog" aria-modal="true" aria-labelledby="editProfileScreenHeading">
@@ -2690,6 +2850,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261124d4"></script>
+<script type="module" src="./app.js?v=20261216a1"></script>
 </body>
 </html>

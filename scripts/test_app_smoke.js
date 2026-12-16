@@ -426,6 +426,9 @@ function baseFake(landmarks, extra) {
       await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
       await page.waitForTimeout(500);
       await page.evaluate(() => { location.hash = '#/admin'; });
+      // הטופס נמצא בלשונית "הגדרות" של לוח הניהול
+      await page.waitForSelector('#adminScreen:not(.hidden) #admTabSettings', { timeout: 20000 });
+      await page.click('#admTabSettings');
       await page.waitForSelector('#adminScreen:not(.hidden) #admAddLmForm', { timeout: 20000 });
       await page.click('#admLmSubmit');
       check('cannot submit without a name', !(await page.evaluate(() => window.__addArgs)));

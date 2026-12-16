@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261124d4";
+const APP_VERSION = "20261216a1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -859,6 +859,20 @@ function getVisitorId(){
     try{ localStorage.setItem("magalim-visitor-id", vid); }catch(e){}
   }
   return vid;
+}
+// סוג המכשיר והאם זו האפליקציה המותקנת - רק קטגוריה כללית (לא user-agent, לא מזהה), כדי
+// שלוח הניהול ידע אם משתמשים בטלפון או במחשב, ובאפליקציה המותקנת או בדפדפן.
+function devicePlatform(){
+  const ua = navigator.userAgent || "";
+  if(/android/i.test(ua)) return "android";
+  if(/iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  return "desktop";
+}
+function isStandaloneApp(){
+  try{
+    return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true
+      || document.referrer.startsWith("android-app://");
+  }catch(e){ return false; }
 }
 function track(eventName, payload){
   supabase.from("analytics_events").insert({
@@ -2257,7 +2271,7 @@ let booted = false, publicBootPromise = null;
 async function bootPublic(){
   let returning = false;
   try{ returning = Number(localStorage.getItem("magalim-visit-count")||"0") > 0; }catch(e){}
-  track("session_started", { returning, visitor_id: getVisitorId() });
+  track("session_started", { returning, visitor_id: getVisitorId(), platform: devicePlatform(), standalone: isStandaloneApp() });
   // רענון על לוח הניהול: לא מחכים לטעינת כל היעדים - הלוח לא תלוי בהם, והוא מכסה את מסך
   // הטעינה. מי שאינו מנהל מועבר למפה (navigate לא מריץ applyRoute לפני booted).
   if(location.hash==="#/admin") openAdmin();
@@ -2691,52 +2705,392 @@ function closeAdmin(){
   $("adminScreen").classList.add("hidden");
   navigate("#/map");
 }
-const ADMIN_STAT_LABELS = {
-  total_users:"סה\"כ משתמשים", active_users:"משתמשים פעילים", new_users_week:"חדשים השבוע",
-  total_circles:"מעגלים", total_checkins:"צ'ק-אינים", total_invites:"הזמנות שנוצרו",
-};
-// App Essentials Phase 0F, Round 6 - שמות האירועים הממשיים ש-track() כותב בפועל (לא רשימה
-// תיאורטית) - signup_completed/checkin_completed/search_used/share_used/install_prompt_accepted.
-const EVENT_STAT_LABELS = {
-  signup_completed:"הרשמות", checkin_completed:"צ'ק-אינים (אירוע)", search_used:"חיפושים",
-  share_used:"שיתופים", install_prompt_accepted:"התקנות PWA",
-  map_opened:"פתיחות מפה", destination_viewed:"צפיות ביעד", navigation_started:"התחלות ניווט",
-  checkin_failed:"צ'ק-אין שנכשלו", badge_unlocked:"תגים שנפתחו",
-};
+/* ============ לוח ניהול: שימוש, משתמשים, תוכן ומערכת ============ */
+// הכול נקרא מ-get_admin_insights / get_admin_users_activity (migrations_admin_insights.sql) -
+// פונקציות שרת שבודקות is_admin בעצמן ולא סופרות את פעילות המנהלים במדדי המשתמשים.
+// אם המיגרציה עוד לא רצה, המסך נשאר שמיש: הודעה ברורה + רשימת המשתמשים הבסיסית.
 const VISITOR_STAT_LABELS = {
   visitors_today:"מבקרים היום", visitors_7d:"מבקרים (7 ימים)", visitors_30d:"מבקרים (30 יום)",
   visits_today:"כניסות היום", visits_7d:"כניסות (7 ימים)", visits_30d:"כניסות (30 יום)",
   guest_visits_7d:"כניסות אורחים (7 ימים)", member_visits_7d:"כניסות רשומים (7 ימים)",
 };
+// שמות האירועים ש-track() כותב בפועל, בעברית. אירוע שלא מופיע כאן מוצג בשמו הגולמי.
+const EVENT_LABELS = {
+  session_started:"כניסות לאפליקציה", recommendation_generated:"המלצות שהוצגו", weekend_planner_shown:"מתכנן סופ״ש הוצג",
+  map_opened:"פתיחות מפה", destination_viewed:"צפיות ביעד", search_used:"חיפושים", discovery_started:"\"מה היום\" נפתח",
+  next_destination_clicked:"לחיצות על היעד המומלץ", destination_saved:"שמירות יעד", share_used:"שיתופים",
+  navigation_started:"התחלות ניווט", trip_started:"יציאה לטיול (מצב טיול)", trip_ended:"סיום טיול",
+  checkin_completed:"צ׳ק-אינים", checkin_failed:"צ׳ק-אינים שנכשלו", badge_unlocked:"תגים שנפתחו",
+  install_prompt_accepted:"התקנות לאפליקציה", signup_completed:"הרשמות", collection_progressed:"התקדמות באוסף",
+  trip_post_created:"הצעות לשותפי טיול", water_report_submitted:"דיווחי מצב מים", rain_banner_map:"באנר גשם → מפה",
+  rain_banner_place:"באנר גשם → יעד",
+};
+const ADM_PLATFORM_LABELS = { android:"אנדרואיד", ios:"אייפון / אייפד", desktop:"מחשב" };
+const ADM_WEEKDAYS = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const ADM_DAILY_METRICS = [
+  { id:"sessions", label:"כניסות" }, { id:"visitors", label:"מבקרים" }, { id:"members", label:"משתמשים פעילים" },
+  { id:"checkins", label:"צ׳ק-אינים" }, { id:"signups", label:"הרשמות" },
+];
+const ADM_USER_FILTERS = [
+  { id:"all", label:"הכל" }, { id:"active7", label:"פעילים השבוע" }, { id:"dormant", label:"רדומים" },
+  { id:"never", label:"לא חזרו" }, { id:"nocheckin", label:"בלי צ׳ק-אין" }, { id:"new", label:"חדשים (30 יום)" },
+];
+let admState = { insights:null, users:[], usersFull:true, filter:"all", sort:"active", query:"", dailyMetric:"sessions", tab:"Usage" };
+
+const admNum = n => (Number(n)||0).toLocaleString("he-IL");
+const admPct = (part, total) => total ? Math.round(100*part/total) : 0;
+function admDayLabel(iso){
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("he-IL", { day:"numeric", month:"numeric" });
+}
+// אריח-מספר: ערך גדול, שם, והקשר קצר. hint הוא הסבר מילולי (לא צבע) לפרשנות.
+function admTile(value, label, hint){
+  return `<div class="adm-tile"><div class="adm-tile-v">${value}</div><div class="adm-tile-l">${label}</div>${hint ? `<div class="adm-tile-h">${hint}</div>` : ""}</div>`;
+}
+// עמודות אנכיות: סדרה אחת, צבע אחד, בלי מקרא. ריחוף/הקשה מציגים תווית לעמודה, ו"טבלה"
+// פותחת את אותם נתונים כטבלה (לקורא-מסך ולמי שרוצה מספרים מדויקים).
+function admBars(values, labels, opts){
+  opts = opts || {};
+  const max = Math.max(1, ...values);
+  const tip = opts.tip || ((v,l)=> l+": "+admNum(v));
+  const bars = values.map((v,i)=>`<span class="adm-bar${opts.marked===i?" is-marked":""}" style="height:${v ? Math.max(3, v/max*100) : 0}%" data-tip="${escapeHtml(tip(v, labels[i]))}"></span>`).join("");
+  const axis = opts.axis || [labels[0], labels[Math.floor(labels.length/2)], labels[labels.length-1]];
+  return `<figure class="adm-chart" aria-label="${escapeHtml(opts.title||"")}">
+    <div class="adm-chart-max" aria-hidden="true">${admNum(max)}</div>
+    <div class="adm-bars${values.length > 20 ? " is-dense" : ""}" aria-hidden="true">${bars}<div class="adm-tipbox" hidden></div></div>
+    <div class="adm-axis" aria-hidden="true">${axis.map(a=>`<span>${escapeHtml(a)}</span>`).join("")}</div>
+    <details class="adm-table"><summary>טבלה</summary><table><tbody>${values.map((v,i)=>`<tr><th scope="row">${escapeHtml(labels[i])}</th><td>${admNum(v)}</td></tr>`).join("")}</tbody></table></details>
+  </figure>`;
+}
+// עמודות אופקיות: שם, מסלול, מספר ואחוז - לרשימות קצרות (משפך, אחוזי שימוש, אזורים).
+function admHBars(rows, total){
+  const max = Math.max(1, ...rows.map(r=>r.n));
+  return `<div class="adm-hbars">${rows.map(r=>`<div class="adm-hbar">
+      <div class="adm-hbar-top"><span class="adm-hbar-label">${escapeHtml(r.label)}</span>
+        <span class="adm-hbar-val">${admNum(r.n)}${total ? `<small>${admPct(r.n, total)}%</small>` : ""}</span></div>
+      <div class="adm-hbar-track"><i style="width:${r.n ? Math.max(2, r.n/(total||max)*100) : 0}%"></i></div>
+      ${r.note ? `<div class="adm-hbar-note">${escapeHtml(r.note)}</div>` : ""}
+    </div>`).join("")}</div>`;
+}
+function wireAdmCharts(root){
+  root.querySelectorAll(".adm-bars").forEach(el=>{
+    const box = el.querySelector(".adm-tipbox");
+    const bars = [...el.querySelectorAll(".adm-bar")];
+    const show = (x)=>{
+      const r = el.getBoundingClientRect();
+      // RTL: העמודה הראשונה (הישנה ביותר) מימין
+      const idx = Math.max(0, Math.min(bars.length-1, Math.floor((r.right - x) / (r.width / bars.length))));
+      bars.forEach((b,i)=> b.classList.toggle("is-hover", i===idx));
+      box.textContent = bars[idx].dataset.tip;
+      box.hidden = false;
+      const bx = bars[idx].getBoundingClientRect();
+      box.style.left = Math.max(0, Math.min(r.width - box.offsetWidth, bx.left - r.left + bx.width/2 - box.offsetWidth/2)) + "px";
+    };
+    const hide = ()=>{ box.hidden = true; bars.forEach(b=> b.classList.remove("is-hover")); };
+    el.onpointermove = e=> show(e.clientX);
+    el.onpointerdown = e=> show(e.clientX);
+    el.onpointerleave = hide;
+  });
+}
+
 async function renderAdminDashboard(){
-  const visitorStatsEl = $("adminVisitorStats");
-  const { data: vstats, error: vErr } = await supabase.rpc("get_visitor_stats");
-  if(vErr || !vstats){
-    visitorStatsEl.innerHTML = '<div class="empty-state" style="font-size:14px;">אין עדיין נתוני כניסות (יתכן שהמיגרציה טרם רצה).</div>';
+  $("admUpdatedAt").textContent = "טוען נתונים…";
+  loadAdminSettingsForm();
+  renderAdminMysteries();
+  ["admPulse","admDaily","admRetention","admActivation","admFunnel","admWhen","admDevices","admFeatures"].forEach(id=> $(id).innerHTML = "");
+  $("admPulse").innerHTML = `<div class="adm-tiles">${Array.from({length:8}).map(()=>'<div class="adm-tile"><div class="skel skel-line" style="width:60%;height:26px"></div><div class="skel skel-line" style="width:80%;margin-top:8px"></div></div>').join("")}</div>`;
+  $("adminUsersList").innerHTML = skeletonRows(4);
+  const [ins, vis, users] = await Promise.all([
+    supabase.rpc("get_admin_insights"),
+    supabase.rpc("get_visitor_stats"),
+    supabase.rpc("get_admin_users_activity", { p_limit: 1000 }),
+  ]);
+  renderAdminVisitorStats(vis.error ? null : vis.data);
+  if(ins.error || !ins.data){
+    console.warn("admin insights unavailable:", ins.error && ins.error.message);
+    admState.insights = null;
+    $("admPulse").innerHTML = "";
+    $("admInsightsBody").classList.add("hidden");
+    $("admContent").innerHTML = '<p class="adm-foot">נתוני התוכן והמערכת יוצגו אחרי עדכון מסד הנתונים.</p>';
+    $("admTotals").innerHTML = ""; $("admHealth").innerHTML = "";
+    $("admNotice").innerHTML = `<div class="adm-notice">${uiIcon("warning",16)}<div><b>הנתונים המורחבים עוד לא זמינים.</b> צריך להריץ את <code dir="ltr">supabase/migrations_admin_insights.sql</code> על מסד הנתונים. עד אז מוצגים כאן רק נתוני הכניסות ורשימת המשתמשים.</div></div>`;
   } else {
-    visitorStatsEl.innerHTML = Object.entries(VISITOR_STAT_LABELS).map(([key,label])=>
-      `<div class="stat-box"><div class="v">${(vstats[key]??0).toLocaleString()}</div><div class="l">${label}</div></div>`
-    ).join("");
+    $("admNotice").innerHTML = "";
+    $("admInsightsBody").classList.remove("hidden");
+    admState.insights = ins.data;
+    renderAdminInsights(ins.data);
   }
-  const statsEl = $("adminStats");
-  statsEl.innerHTML = skeletonRows(3);
-  const { data: stats, error: statsErr } = await supabase.rpc("get_admin_stats");
-  if(statsErr || !stats){
-    statsEl.innerHTML = errorStateHtml("שגיאה בטעינת נתוני הלוח.", renderAdminDashboard);
+  if(users.error || !users.data){
+    // גיבוי: הרשימה הבסיסית שהייתה קודם, בלי נתוני פעילות
+    const { data: basic, error } = await supabase.rpc("get_admin_users_list", { p_limit: 300 });
+    admState.users = error || !basic ? [] : basic;
+    admState.usersFull = false;
+    if(error){ $("adminUsersList").innerHTML = errorStateHtml("שגיאה בטעינת רשימת המשתמשים.", renderAdminDashboard); }
   } else {
-    statsEl.innerHTML = Object.entries(ADMIN_STAT_LABELS).map(([key,label])=>
-      `<div class="stat-box"><div class="v">${(stats[key]??0).toLocaleString()}</div><div class="l">${label}</div></div>`
-    ).join("");
+    admState.users = users.data;
+    admState.usersFull = true;
   }
-  const eventStatsEl = $("adminEventStats");
-  const { data: eventStats, error: eventStatsErr } = await supabase.rpc("get_event_counts");
-  if(eventStatsErr || !eventStats){
-    eventStatsEl.innerHTML = '<div class="empty-state" style="font-size:14px;">אין עדיין נתוני אירועים (יתכן שהתכונה עדיין לא מופעלת).</div>';
-  } else {
-    eventStatsEl.innerHTML = Object.entries(EVENT_STAT_LABELS).map(([key,label])=>
-      `<div class="stat-box"><div class="v">${(eventStats[key]??0).toLocaleString()}</div><div class="l">${label}</div></div>`
-    ).join("");
+  renderAdminUsers();
+  $("admUpdatedAt").textContent = "עודכן " + new Date().toLocaleTimeString("he-IL", { hour:"2-digit", minute:"2-digit" }) + " · לא כולל פעילות של מנהלים";
+}
+function renderAdminVisitorStats(vstats){
+  const el = $("adminVisitorStats");
+  if(!vstats){ el.innerHTML = '<div class="empty-state" style="font-size:14px;">אין עדיין נתוני כניסות.</div>'; return; }
+  el.innerHTML = Object.entries(VISITOR_STAT_LABELS).map(([key,label])=>
+    `<div class="stat-box"><div class="v">${admNum(vstats[key])}</div><div class="l">${label}</div></div>`).join("");
+}
+function renderAdminInsights(d){
+  const a = d.activity || {}, u = d.users || {}, f = d.funnel || {}, t = d.totals || {};
+  // ---- הדופק: האם יש שימוש אמיתי
+  const minutes = Number(a.avg_session_min)||0;
+  $("admPulse").innerHTML = `<div class="adm-tiles">
+    ${admTile(admNum(a.dau), "פעילים היום", "משתמשים רשומים")}
+    ${admTile(admNum(a.wau), "פעילים השבוע", u.total ? admPct(a.wau, u.total)+"% מהרשומים" : "")}
+    ${admTile(admNum(a.mau), "פעילים החודש", u.total ? admPct(a.mau, u.total)+"% מהרשומים" : "")}
+    ${admTile((a.stickiness_pct||0)+"%", "חזרה יומית", "פעילים ביום ממוצע ÷ פעילי החודש")}
+    ${admTile(admNum(a.sessions_30d), "כניסות ב-30 יום", admNum(a.member_sessions_30d)+" רשומים · "+admNum(a.guest_sessions_30d)+" אורחים")}
+    ${admTile(admNum(a.visitors_30d), "מכשירים שונים", "ב-30 יום, כולל אורחים")}
+    ${admTile(minutes ? minutes.toLocaleString("he-IL")+" דק׳" : "—", "משך כניסה ממוצע", "בכניסות עם יותר מפעולה אחת")}
+    ${admTile((a.returning_pct||0)+"%", "כניסות חוזרות", "ממכשיר שכבר היה באפליקציה")}
+  </div>`;
+  // ---- 30 יום
+  renderAdminDaily();
+  // ---- שימור
+  const ret = d.retention || {};
+  const retTile = (k, label)=>{
+    const r = ret[k] || {};
+    return `<div class="adm-ret"><div class="adm-ret-v">${r.pct==null ? "—" : r.pct+"%"}</div><div class="adm-ret-l">${label}</div>
+      <div class="adm-hbar-track"><i style="width:${r.pct||0}%"></i></div><div class="adm-ret-b">מתוך ${admNum(r.base)} שנרשמו לפני כן</div></div>`;
+  };
+  $("admRetention").innerHTML = `<div class="adm-rets">${retTile("d1","חזרו אחרי יום")}${retTile("d7","חזרו אחרי שבוע")}${retTile("d30","חזרו אחרי חודש")}</div>
+    <p class="adm-foot">${admNum(u.never_returned)} משתמשים לא חזרו אחרי היום הראשון · ${admNum(u.dormant_30d)} היו פעילים בעבר ולא נכנסו 30 יום</p>`;
+  // ---- הפעלה: אחוז מהרשומים שעשו כל דבר
+  $("admActivation").innerHTML = admHBars([
+    { label:"השלימו את ההיכרות", n:u.onboarded },
+    { label:"ביצעו צ׳ק-אין", n:u.with_checkin },
+    { label:"שמרו יעד לרשימת המשאלות", n:u.with_save },
+    { label:"הפעילו התראות למכשיר", n:u.with_push },
+    { label:"פתחו תג", n:u.with_badges },
+    { label:"יש להם חברים באפליקציה", n:u.with_friends },
+    { label:"חברים בקבוצה", n:u.in_groups },
+  ], u.total) + `<p class="adm-foot">מתוך ${admNum(u.total)} משתמשים רשומים · ${admNum(u.new_7d)} הצטרפו השבוע, ${admNum(u.new_30d)} בחודש</p>`;
+  // ---- משפך כניסות
+  $("admFunnel").innerHTML = admHBars([
+    { label:"כניסות לאפליקציה", n:f.sessions },
+    { label:"פתחו את המפה", n:f.map },
+    { label:"צפו בעמוד יעד", n:f.destination },
+    { label:"התחילו ניווט או טיול", n:f.go },
+    { label:"ביצעו צ׳ק-אין", n:f.checkin },
+  ], f.sessions) + `<p class="adm-foot">כל שלב נספר לפי כניסות: מתוך כל הכניסות, בכמה הגיעו לשלב הזה</p>`;
+  // ---- מתי
+  const hours = d.hours || [], wd = d.weekdays || [];
+  const peakH = hours.indexOf(Math.max(...hours)), peakD = wd.indexOf(Math.max(...wd));
+  $("admWhen").innerHTML = `<div class="adm-sub">לפי שעה ביום <small>${hours.some(Boolean) ? "שיא: "+peakH+":00" : ""}</small></div>`
+    + admBars(hours, hours.map((_,h)=> h+":00"), { title:"כניסות לפי שעה", axis:["0:00","12:00","23:00"], tip:(v,l)=> l+" · "+admNum(v)+" כניסות" })
+    + `<div class="adm-sub">לפי יום בשבוע <small>${wd.some(Boolean) ? "שיא: יום "+ADM_WEEKDAYS[peakD] : ""}</small></div>`
+    + admBars(wd, ADM_WEEKDAYS, { title:"כניסות לפי יום בשבוע", axis:ADM_WEEKDAYS, tip:(v,l)=> "יום "+l+" · "+admNum(v)+" כניסות" });
+  // ---- מכשירים
+  const plats = a.platforms || {};
+  const platRows = Object.entries(plats).sort((x,y)=>y[1]-x[1]).map(([k,n])=>({ label: ADM_PLATFORM_LABELS[k]||k, n }));
+  const platTotal = platRows.reduce((s,r)=>s+r.n, 0);
+  $("admDevices").innerHTML = `<div class="adm-tiles adm-tiles-3">
+      ${admTile(a.installed_pct==null ? "—" : a.installed_pct+"%", "מהאפליקציה המותקנת", "ולא מהדפדפן")}
+      ${admTile(String(a.sessions_per_member||0), "כניסות למשתמש פעיל", "ב-30 יום")}
+      ${admTile(admNum(t.push_devices), "מכשירים עם התראות", "")}
+    </div>`
+    + (platRows.length ? admHBars(platRows, platTotal) : "")
+    + `<p class="adm-foot">סוג המכשיר ואפליקציה-מותקנת נאספים מעדכון זה והלאה, ולכן יתמלאו בהדרגה</p>`;
+  // ---- תכונות
+  const ev = d.events_30d || {};
+  const evRows = Object.entries(ev).filter(([k])=> k!=="session_started").sort((x,y)=> y[1].n-x[1].n);
+  $("admFeatures").innerHTML = evRows.length
+    ? `<div class="adm-list">${evRows.map(([k,v])=>`<div class="adm-row"><span>${escapeHtml(EVENT_LABELS[k]||k)}</span><b>${admNum(v.n)}</b><small>${v.users ? admNum(v.users)+" משתמשים" : "אורחים"}</small></div>`).join("")}</div>`
+    : '<div class="empty-state" style="font-size:14px;">אין אירועים ב-30 הימים האחרונים</div>';
+  renderAdminContent(d);
+}
+function renderAdminDaily(){
+  const d = admState.insights;
+  if(!d) return;
+  const days = d.daily || [];
+  const m = ADM_DAILY_METRICS.find(x=>x.id===admState.dailyMetric) || ADM_DAILY_METRICS[0];
+  const vals = days.map(x=> Number(x[m.id])||0);
+  const total = vals.reduce((s,v)=>s+v,0);
+  $("admDaily").innerHTML = `<div class="chip-row adm-metric-chips" role="group" aria-label="מדד בגרף">${ADM_DAILY_METRICS.map(x=>
+      `<button type="button" class="chip${x.id===m.id?" active":""}" aria-pressed="${x.id===m.id}" data-metric="${x.id}">${x.label}</button>`).join("")}</div>
+    <div class="adm-sub">${m.label} ביום <small>סה״כ ${admNum(total)} ב-30 יום</small></div>`
+    + admBars(vals, days.map(x=> admDayLabel(x.d)), { title:m.label+" ב-30 הימים האחרונים", marked: vals.length-1,
+        tip:(v,l)=> l+" · "+admNum(v)+" "+m.label });
+  $("admDaily").querySelectorAll("[data-metric]").forEach(b=> b.onclick = ()=>{ admState.dailyMetric = b.dataset.metric; renderAdminDaily(); });
+  wireAdmCharts($("admDaily"));
+  wireAdmCharts($("admWhen"));
+}
+function renderAdminContent(d){
+  const c = d.content || {}, t = d.totals || {}, h = d.health || {};
+  const list = (rows, unit)=> rows && rows.length
+    ? `<ol class="adm-rank">${rows.map(r=>`<li><a href="#/destination/${encodeURIComponent(r.id)}" class="adm-rank-name">${escapeHtml(r.name||r.id)}</a><b>${admNum(r.n)}</b><small>${unit}${r.users ? " · "+admNum(r.users)+" אנשים" : ""}</small></li>`).join("")}</ol>`
+    : '<p class="adm-foot">אין עדיין נתונים</p>';
+  const regions = Object.entries(c.views_by_region || {}).sort((x,y)=>y[1]-x[1]).map(([r,n])=>({ label: REGIONS[r]||r, n }));
+  const regTotal = regions.reduce((s,r)=>s+r.n,0);
+  $("admContent").innerHTML = `
+    <div class="section-head" style="margin-top:var(--space-4)"><h2>היעדים הנצפים ביותר (30 יום)</h2></div>${list(c.top_viewed, "צפיות")}
+    <div class="section-head"><h2>צפיות לפי אזור</h2></div>${regions.length ? admHBars(regions, regTotal) : '<p class="adm-foot">אין עדיין נתונים</p>'}
+    <div class="section-head"><h2>הכי נשמרים</h2></div>${list(c.top_saved, "שמירות")}
+    <div class="section-head"><h2>הכי הרבה צ׳ק-אינים</h2></div>${list(c.top_checked, "צ׳ק-אינים")}
+    <div class="section-head"><h2>תמונות ביעדים</h2></div>
+    <div class="adm-tiles adm-tiles-3">
+      ${admTile(admNum(c.landmarks), "יעדים במערכת", "")}
+      ${admTile(admPct(c.with_stock_photo, c.landmarks)+"%", "עם צילום", admNum(c.with_stock_photo)+" יעדים")}
+      ${admTile(admNum(c.with_user_photo), "עם תמונת מטיילים", "")}
+    </div>`;
+  const tot = [
+    ["צ׳ק-אינים", t.checkins, admNum(t.checkins_30d)+" ב-30 יום"], ["עם תמונה", t.checkins_with_photo], ["עם ביקורת", t.checkins_with_review],
+    ["יעדים שמורים", t.saves], ["נקודות שחולקו", t.points], ["תגים שנפתחו", t.badges],
+    ["דיווחי שטח", t.field_reports], ["תמונות מטיילים", t.user_photos], ["לייקים", t.likes],
+    ["ניחושי חידה", t.mystery_guesses], ["פתרונות חידה", t.mystery_solves], ["חידות מתוזמנות", t.mysteries_scheduled],
+    ["הצעות לשותפי טיול", t.trip_posts], ["בקשות הצטרפות", t.trip_requests], ["חברויות", t.friendships, admNum(t.friend_requests_pending)+" ממתינות"],
+    ["קבוצות", t.groups, admNum(t.group_members)+" חברים"], ["הזמנות שנוצרו", t.invites, admNum(t.invite_uses)+" מומשו"],
+    ["התראות ב-30 יום", t.notifications_30d, t.notifications_read_pct==null ? "" : t.notifications_read_pct+"% נקראו"],
+  ];
+  $("admTotals").innerHTML = `<div class="adm-tiles adm-tiles-3">${tot.map(([l,v,hint])=> admTile(admNum(v), l, hint||"")).join("")}</div>`;
+  const when = iso=> iso ? timeAgo(iso) : "";
+  const msgs = (rows, render)=> rows && rows.length ? `<div class="adm-msgs">${rows.map(render).join("")}</div>` : "";
+  $("admHealth").innerHTML = `<div class="adm-tiles adm-tiles-3">
+      ${admTile(admNum(h.errors_7d), "שגיאות באפליקציה", "ב-7 ימים")}
+      ${admTile(admNum(h.feedback_total), "פניות ורעיונות", "")}
+      ${admTile(admNum(h.place_corrections), "דיווחי טעות ביעד", "")}
+      ${admTile(admNum(h.user_reports), "דיווחים על משתמשים", "")}
+      ${admTile(admNum(h.waitlist), "ברשימת ההמתנה", "")}
+      ${admTile(admNum(t.friend_requests_pending), "בקשות חברות ממתינות", "")}
+    </div>`
+    + (h.feedback_recent && h.feedback_recent.length ? `<div class="adm-sub">פניות אחרונות</div>` : "")
+    + msgs(h.feedback_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${r.type==="idea"?"רעיון":r.type==="bug"?"תקלה":escapeHtml(r.type||"פנייה")} · ${when(r.at)}</div><div>${escapeHtml(r.message||"")}</div></div>`)
+    + (h.corrections_recent && h.corrections_recent.length ? `<div class="adm-sub">דיווחי טעות אחרונים</div>` : "")
+    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(r.reason||"")} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
+    + (h.errors_recent && h.errors_recent.length ? `<div class="adm-sub">שגיאות אחרונות</div>` : "")
+    + msgs(h.errors_recent, r=>`<div class="adm-msg is-error"><div class="adm-msg-meta">${when(r.at)}</div><div dir="ltr">${escapeHtml(r.message||"")}</div></div>`);
+}
+
+/* ---- משתמשים ---- */
+function admUserStatus(u){
+  if(!u.last_active_at) return { id:"never", label:"לא הופעל" };
+  const days = (Date.now() - new Date(u.last_active_at).getTime()) / 86400000;
+  const today = new Date(u.last_active_at).toDateString() === new Date().toDateString();
+  if(today) return { id:"today", label:"פעיל היום" };
+  if(days < 7) return { id:"week", label:"פעיל השבוע" };
+  if(days < 30) return { id:"month", label:"פעיל החודש" };
+  return { id:"dormant", label:"רדום" };
+}
+function admUserMatches(u, f){
+  const st = admUserStatus(u);
+  const ageDays = (Date.now() - new Date(u.created_at).getTime()) / 86400000;
+  switch(f){
+    case "active7": return st.id==="today" || st.id==="week";
+    case "dormant": return st.id==="dormant";
+    // נרשמו לפני יותר מיממה, ולא נראתה פעילות אחרי היום הראשון שלהם
+    case "never": return ageDays > 1 && (!u.last_active_at || new Date(u.last_active_at) - new Date(u.created_at) < 86400000);
+    case "nocheckin": return !u.checkins;
+    case "new": return ageDays <= 30;
+    default: return true;
   }
+}
+function renderAdminUsers(){
+  const users = admState.users || [];
+  const members = users.filter(u=> !u.is_admin);
+  const filtersEl = $("admUserFilters");
+  filtersEl.innerHTML = ADM_USER_FILTERS.map(f=>{
+    const n = admState.usersFull || f.id==="all" || f.id==="new" ? members.filter(u=> admUserMatches(u, f.id)).length : null;
+    return `<button type="button" class="chip${admState.filter===f.id?" active":""}" aria-pressed="${admState.filter===f.id}" data-f="${f.id}">${f.label}${n==null?"":` <span class="adm-chip-n">${n}</span>`}</button>`;
+  }).join("");
+  filtersEl.querySelectorAll("[data-f]").forEach(b=> b.onclick = ()=>{ admState.filter = b.dataset.f; renderAdminUsers(); });
+  $("admUsersSummary").innerHTML = admState.usersFull ? `<div class="adm-tiles adm-tiles-3">
+      ${admTile(admNum(members.length), "משתמשים רשומים", users.length-members.length ? "+ "+(users.length-members.length)+" מנהלים" : "")}
+      ${admTile(admNum(members.filter(u=> admUserMatches(u,"active7")).length), "פעילים השבוע", "")}
+      ${admTile(admNum(members.filter(u=> u.checkins>0).length), "ביצעו צ׳ק-אין", "")}
+    </div>` : `<p class="adm-foot">נתוני פעילות לכל משתמש יופיעו אחרי הרצת המיגרציה. בינתיים: שם, אימייל ותאריך הצטרפות.</p>`;
+  const q = admState.query.trim().toLowerCase();
+  const sorters = {
+    active: (a,b)=> (b.last_active_at ? new Date(b.last_active_at) : 0) - (a.last_active_at ? new Date(a.last_active_at) : 0),
+    joined: (a,b)=> new Date(b.created_at) - new Date(a.created_at),
+    sessions: (a,b)=> (b.sessions_30d||0) - (a.sessions_30d||0),
+    checkins: (a,b)=> (b.checkins||0) - (a.checkins||0),
+    points: (a,b)=> (b.points||0) - (a.points||0),
+  };
+  const rows = users.filter(u=> admUserMatches(u, admState.filter) && (!q || (u.name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q)))
+    .sort(sorters[admState.sort] || sorters.active);
+  $("admUsersCount").textContent = rows.length===users.length ? `${rows.length} משתמשים` : `${rows.length} מתוך ${users.length} משתמשים`;
+  const listEl = $("adminUsersList");
+  if(!rows.length){ listEl.innerHTML = '<div class="empty-state" style="font-size:14px;">אין משתמשים שמתאימים לסינון</div>'; return; }
+  listEl.innerHTML = rows.map(u=>{
+    const name = escapeHtml((u.name || "מטייל/ת").trim());
+    const st = admUserStatus(u);
+    const badges = (u.is_admin ? `<span class="admin-badge">מנהל</span>` : "")
+      + (u.account_status && u.account_status!=="active" ? `<span class="admin-badge suspended">${escapeHtml(u.account_status)}</span>` : "");
+    const full = admState.usersFull;
+    const stats = full ? `<div class="adm-user-stats">
+        <span><b>${admNum(u.sessions_30d)}</b> כניסות</span><span><b>${admNum(u.active_days_30d)}</b> ימים פעילים</span>
+        <span><b>${admNum(u.checkins)}</b> צ׳ק-אין</span><span><b>${admNum(u.saves)}</b> שמורים</span><span><b>${admNum(u.points)}</b> נק׳</span>
+      </div>` : "";
+    const detail = full ? `<dl class="adm-user-detail">
+        <div><dt>הצטרף</dt><dd>${new Date(u.created_at).toLocaleDateString("he-IL")}</dd></div>
+        <div><dt>פעילות אחרונה</dt><dd>${u.last_active_at ? new Date(u.last_active_at).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"}) : "—"}</dd></div>
+        <div><dt>התחבר לאחרונה</dt><dd>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString("he-IL") : "—"}</dd></div>
+        <div><dt>פעולות ב-30 יום</dt><dd>${admNum(u.events_30d)}</dd></div>
+        <div><dt>תגים</dt><dd>${admNum(u.badges)}</dd></div>
+        <div><dt>חברים</dt><dd>${admNum(u.friends)}</dd></div>
+        <div><dt>היכרות</dt><dd>${u.onboarded ? "הושלמה" : "לא הושלמה"}</dd></div>
+        <div><dt>התראות</dt><dd>${u.has_push ? "מופעלות" : "כבויות"}</dd></div>
+        <div><dt>מכשיר</dt><dd>${u.platform ? (ADM_PLATFORM_LABELS[u.platform]||escapeHtml(u.platform)) : "—"}${u.installed ? " · מותקנת" : ""}</dd></div>
+      </dl>` : "";
+    return `<details class="adm-user">
+      <summary class="admin-user-row">
+        <div class="lb-avatar" style="background:${stringColor(name)}">${name.charAt(0)||"א"}</div>
+        <div class="admin-user-info">
+          <div class="admin-user-name">${name}${badges}</div>
+          <div class="admin-user-sub">${escapeHtml(u.email||"")}</div>
+          <div class="admin-user-sub adm-when">הצטרף ${timeAgo(u.created_at)}${full && u.last_active_at ? " · פעיל לאחרונה "+timeAgo(u.last_active_at) : ""}</div>
+        </div>
+        ${full ? `<span class="adm-status adm-status-${st.id}">${st.label}</span>` : ""}
+      </summary>
+      ${stats}${detail}
+    </details>`;
+  }).join("");
+}
+function exportAdminUsersCsv(){
+  const cols = [["name","שם"],["email","אימייל"],["created_at","הצטרפות"],["last_active_at","פעילות אחרונה"],["last_sign_in_at","התחברות אחרונה"],
+    ["sessions_30d","כניסות 30 יום"],["active_days_30d","ימים פעילים 30 יום"],["events_30d","פעולות 30 יום"],["checkins","צ׳ק-אינים"],["saves","שמורים"],
+    ["points","נקודות"],["badges","תגים"],["friends","חברים"],["has_push","התראות"],["onboarded","השלים היכרות"],["platform","מכשיר"],["installed","אפליקציה מותקנת"],
+    ["account_status","סטטוס"],["is_admin","מנהל"]];
+  const cell = v=>{
+    if(v==null) return "";
+    const s = String(v);
+    // מונע הזרקת נוסחאות כשפותחים ב-Excel/Sheets
+    const safe = /^[=+\-@]/.test(s) ? "'"+s : s;
+    return /[",\n]/.test(safe) ? '"'+safe.replace(/"/g,'""')+'"' : safe;
+  };
+  const lines = [cols.map(c=>c[1]).join(",")].concat(admState.users.map(u=> cols.map(([k])=> cell(u[k])).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\n")], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "magalim-users-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
+}
+function switchAdminTab(tab){
+  admState.tab = tab;
+  document.querySelectorAll("#admTabs [data-adm-tab]").forEach(b=>{
+    const on = b.dataset.admTab===tab;
+    b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+    $("admPanel"+b.dataset.admTab).classList.toggle("hidden", !on);
+  });
+}
+function initAdminDashboardUI(){
+  document.querySelectorAll("#admTabs [data-adm-tab]").forEach(b=> b.onclick = ()=> switchAdminTab(b.dataset.admTab));
+  $("admRefreshBtn").onclick = ()=> renderAdminDashboard();
+  $("admUsersCsvBtn").onclick = exportAdminUsersCsv;
+  $("admUserSort").onchange = e=>{ admState.sort = e.target.value; renderAdminUsers(); };
+  $("admUserSearch").oninput = e=>{ admState.query = e.target.value; renderAdminUsers(); };
+}
+async function loadAdminSettingsForm(){
   const { data: settings } = await supabase.from("app_settings").select("*").eq("id",1).maybeSingle();
   if(settings){
     $("admRegEnabled").checked = !!settings.registration_enabled;
@@ -2744,36 +3098,6 @@ async function renderAdminDashboard(){
     $("admMaxUsers").value = settings.max_users ?? "";
     $("admDefaultInvites").value = settings.default_invites_per_user ?? 3;
   }
-  renderAdminMysteries();
-  await renderAdminUsersList();
-}
-async function renderAdminUsersList(){
-  const listEl = $("adminUsersList");
-  if(!listEl) return;
-  listEl.innerHTML = skeletonRows(4);
-  const { data: users, error } = await supabase.rpc("get_admin_users_list", { p_limit: 100 });
-  if(error || !users){
-    listEl.innerHTML = errorStateHtml("שגיאה בטעינת רשימת המשתמשים.", renderAdminUsersList);
-    return;
-  }
-  if(!users.length){
-    listEl.innerHTML = '<div class="empty-state">אין עדיין משתמשים רשומים.</div>';
-    return;
-  }
-  listEl.innerHTML = users.map(u=>{
-    const name = escapeHtml((u.name || "מטייל/ת").trim());
-    const email = escapeHtml(u.email||"");
-    const statusBadge = u.account_status && u.account_status!=="active"
-      ? `<span class="admin-badge suspended">${escapeHtml(u.account_status)}</span>` : "";
-    const adminBadge = u.is_admin ? `<span class="admin-badge">מנהל</span>` : "";
-    return `<div class="admin-user-row">
-      <div class="lb-avatar" style="background:${stringColor(name)}">${name.charAt(0)||"א"}</div>
-      <div class="admin-user-info">
-        <div class="admin-user-name">${name}${adminBadge}${statusBadge}</div>
-        <div class="admin-user-sub">${email} · ${timeAgo(u.created_at)}</div>
-      </div>
-    </div>`;
-  }).join("");
 }
 async function saveAdminSettings(){
   $("admSaveBtn").disabled = true;
@@ -4839,6 +5163,7 @@ function wireStaticUI(){
   $("revokeSharingBtn").onclick = revokeSharing;
   $("adminCloseBtn").onclick = closeAdmin;
   $("admSaveBtn").onclick = saveAdminSettings;
+  initAdminDashboardUI();
   initAdminAddLandmarkForm();
   initMysteryUI();
   $("adminLinkBtn").onclick = ()=> navigate("#/admin");
