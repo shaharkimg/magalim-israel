@@ -40,4 +40,6 @@ echo "== trip partners"
 run_test tests/test_trip_partners.sql
 echo "== weekly mystery"
 run_test tests/test_weekly_mystery.sql
+echo "== admin insights"
+run_test tests/test_admin_insights.sql
 echo "SQL tests finished"
