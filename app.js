@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261216a1";
+const APP_VERSION = "20261216a2";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -2351,6 +2351,7 @@ async function bootUserData(){
   }
   try{
     await loadMyProfile();
+    syncOnboardingWithServer();
     await Promise.all([ loadMyVisits(), loadMyWishlist(), loadFollowing(), loadMyGroups(), loadMyTravelStatus(), loadMyConquestsAndBonuses() ]);
     prevBadgeSet = new Set(unlockedBadges().map(b=>b.id));
     flushPendingQueue();
@@ -2390,9 +2391,32 @@ function updateOnboardingStep(){
   document.querySelectorAll("#onboardingDots .dot").forEach((d,i)=> d.classList.toggle("active", i===onboardingStep));
   $("onboardingNext").textContent = onboardingStep>=2 ? "בואו נתחיל" : "הבא";
 }
-function closeOnboarding(){
-  localStorage.setItem(ONBOARDING_KEY, "1");
+function closeOnboarding(skipped){
+  const wasOpen = !$("onboardingScreen").classList.contains("hidden");
+  try{ localStorage.setItem(ONBOARDING_KEY, "1"); }catch(e){}
   $("onboardingScreen").classList.add("hidden");
+  if(wasOpen) track("onboarding_finished", { skipped: !!skipped, step: onboardingStep + 1 });
+  syncOnboardingWithServer();
+}
+// השלמת ההיכרות נשמרת גם בשרת (profiles.onboarding_completed), ולא רק במכשיר - כדי שלוח
+// הניהול ידע מי עבר אותה, ושמי שכבר עבר אותה לא יראה אותה שוב במכשיר חדש. ההיכרות מוצגת
+// בדרך כלל לאורח, לפני ההרשמה, ולכן הסנכרון רץ גם כשהפרופיל נטען אחרי התחברות.
+// "דלג" נחשב כהשלמה: המשתמש ראה את המסך ובחר להמשיך (האירוע onboarding_finished מבחין בין השניים).
+function syncOnboardingWithServer(){
+  if(!session || !myProfile) return;
+  let doneHere = false;
+  try{ doneHere = !!localStorage.getItem(ONBOARDING_KEY); }catch(e){}
+  if(myProfile.onboarding_completed){
+    // הושלמה במכשיר אחר: לא מציגים שוב כאן, וסוגרים אם כבר נפתחה בעליית האפליקציה
+    if(!doneHere){ try{ localStorage.setItem(ONBOARDING_KEY, "1"); }catch(e){} }
+    $("onboardingScreen").classList.add("hidden");
+    return;
+  }
+  if(!doneHere) return;
+  myProfile.onboarding_completed = true;
+  supabase.from("profiles").update({ onboarding_completed: true }).eq("id", session.user.id)
+    .then(({ error })=>{ if(error){ myProfile.onboarding_completed = false; console.warn("onboarding sync failed:", error.message); } },
+          ()=>{ myProfile.onboarding_completed = false; });
 }
 
 async function loadMyProfile(){
@@ -2721,7 +2745,7 @@ const EVENT_LABELS = {
   next_destination_clicked:"לחיצות על היעד המומלץ", destination_saved:"שמירות יעד", share_used:"שיתופים",
   navigation_started:"התחלות ניווט", trip_started:"יציאה לטיול (מצב טיול)", trip_ended:"סיום טיול",
   checkin_completed:"צ׳ק-אינים", checkin_failed:"צ׳ק-אינים שנכשלו", badge_unlocked:"תגים שנפתחו",
-  install_prompt_accepted:"התקנות לאפליקציה", signup_completed:"הרשמות", collection_progressed:"התקדמות באוסף",
+  install_prompt_accepted:"התקנות לאפליקציה", onboarding_finished:"סיום מסכי ההיכרות", signup_completed:"הרשמות", collection_progressed:"התקדמות באוסף",
   trip_post_created:"הצעות לשותפי טיול", water_report_submitted:"דיווחי מצב מים", rain_banner_map:"באנר גשם → מפה",
   rain_banner_place:"באנר גשם → יעד",
 };
@@ -2866,6 +2890,7 @@ function renderAdminInsights(d){
     <p class="adm-foot">${admNum(u.never_returned)} משתמשים לא חזרו אחרי היום הראשון · ${admNum(u.dormant_30d)} היו פעילים בעבר ולא נכנסו 30 יום</p>`;
   // ---- הפעלה: אחוז מהרשומים שעשו כל דבר
   $("admActivation").innerHTML = admHBars([
+    { label:"השלימו את ההיכרות", n:u.onboarded, note:"נשמר בשרת מעדכון 16.12.2026 - משתמשים ותיקים מתעדכנים כשהם פותחים את האפליקציה" },
     { label:"ביצעו צ׳ק-אין", n:u.with_checkin },
     { label:"שמרו יעד לרשימת המשאלות", n:u.with_save },
     { label:"הפעילו התראות למכשיר", n:u.with_push },
@@ -3036,6 +3061,7 @@ function renderAdminUsers(){
         <div><dt>פעולות ב-30 יום</dt><dd>${admNum(u.events_30d)}</dd></div>
         <div><dt>תגים</dt><dd>${admNum(u.badges)}</dd></div>
         <div><dt>חברים</dt><dd>${admNum(u.friends)}</dd></div>
+        <div><dt>היכרות</dt><dd>${u.onboarded ? "הושלמה" : "לא תועדה"}</dd></div>
         <div><dt>התראות</dt><dd>${u.has_push ? "מופעלות" : "כבויות"}</dd></div>
         <div><dt>מכשיר</dt><dd>${u.platform ? (ADM_PLATFORM_LABELS[u.platform]||escapeHtml(u.platform)) : "—"}${u.installed ? " · מותקנת" : ""}</dd></div>
       </dl>` : "";
@@ -3056,7 +3082,7 @@ function renderAdminUsers(){
 function exportAdminUsersCsv(){
   const cols = [["name","שם"],["email","אימייל"],["created_at","הצטרפות"],["last_active_at","פעילות אחרונה"],["last_sign_in_at","התחברות אחרונה"],
     ["sessions_30d","כניסות 30 יום"],["active_days_30d","ימים פעילים 30 יום"],["events_30d","פעולות 30 יום"],["checkins","צ׳ק-אינים"],["saves","שמורים"],
-    ["points","נקודות"],["badges","תגים"],["friends","חברים"],["has_push","התראות"],["platform","מכשיר"],["installed","אפליקציה מותקנת"],
+    ["points","נקודות"],["badges","תגים"],["friends","חברים"],["has_push","התראות"],["onboarded","השלים היכרות"],["platform","מכשיר"],["installed","אפליקציה מותקנת"],
     ["account_status","סטטוס"],["is_admin","מנהל"]];
   const cell = v=>{
     if(v==null) return "";
@@ -4778,9 +4804,9 @@ function wireStaticUI(){
   wireAuthViews();
   initLeafletMap();
   document.querySelectorAll(".scroll-fade").forEach(wireScrollFade);
-  $("onboardingSkip").onclick = closeOnboarding;
+  $("onboardingSkip").onclick = ()=> closeOnboarding(true);
   $("onboardingNext").onclick = ()=>{
-    if(onboardingStep<2){ onboardingStep++; updateOnboardingStep(); } else { closeOnboarding(); }
+    if(onboardingStep<2){ onboardingStep++; updateOnboardingStep(); } else { closeOnboarding(false); }
   };
   $("zoomIn").onclick=()=> leafletMap.zoomIn();
   $("zoomOut").onclick=()=> leafletMap.zoomOut();

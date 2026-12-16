@@ -299,6 +299,8 @@ button{font-family:inherit;}
 /* onboarding: ה-JS (updateOnboardingStep) כבר מחליף active נכון בין השקופיות והנקודות -
    רק הציור עצמו היה חסר, אז כל שלוש השקופיות הוצגו זו מתחת לזו בבת אחת. */
 #onboardingSlides{flex:1;position:relative;min-height:0;}
+/* כפתור "דלג" יושב לפני השקופיות ב-DOM, ושכבת-השקופיות (position:relative) נצבעה מעליו ובלעה את ההקשה */
+#onboardingSkip{z-index:5;}
 .onboarding-slide{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   gap:var(--space-3);height:100%;padding:0 var(--space-2);}
 .onboarding-slide.active{display:flex;}
@@ -2850,6 +2852,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261216a1"></script>
+<script type="module" src="./app.js?v=20261216a2"></script>
 </body>
 </html>

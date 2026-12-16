@@ -452,6 +452,54 @@ function baseFake(landmarks, extra) {
       check('no uncaught page errors', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+
+    // ---------------------------------------------------------------- 8. onboarding is saved on the server
+    console.log('\n8. onboarding completion is saved on the server, not only on the device');
+    {
+      const profileUpdates = f => f.calls.filter(c => c.table === 'profiles' && c.op === 'update').map(c => c.payload);
+      const bootTo = async (page) => {
+        await page.goto(base + '/#/home', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+        await page.waitForTimeout(800);
+      };
+      // א. עבר את ההיכרות כאורח במכשיר הזה, ואז התחבר: הסימון עולה לשרת
+      {
+        const fake = baseFake(landmarks); fake.tables.profiles[0].onboarding_completed = false;
+        const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+        await bootTo(page);
+        const ups = profileUpdates(await page.evaluate(() => window.__FAKE));
+        check('completion done as a guest is synced after sign-in', ups.some(u => u.onboarding_completed === true), JSON.stringify(ups));
+        check('no uncaught page errors', errors.length === 0, errors.join(' | '));
+        await ctx.close();
+      }
+      // ב. כבר הושלמה בשרת (מכשיר אחר): לא מוצגת שוב, ונשמרת גם במכשיר הזה
+      {
+        const fake = baseFake(landmarks); fake.tables.profiles[0].onboarding_completed = true;
+        const fresh = { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'magalim-welcome-seen', value: '1' }] }] };
+        const { ctx, page } = await newPage(browser, base, fake, { storageState: fresh });
+        await bootTo(page);
+        const st = await page.evaluate(() => ({ hidden: document.getElementById('onboardingScreen').classList.contains('hidden'), key: localStorage.getItem('onboarding_done_v1') }));
+        check('a user who finished it on another device does not see it again', st.hidden && st.key === '1', JSON.stringify(st));
+        check('nothing is written when the server already knows', profileUpdates(await page.evaluate(() => window.__FAKE)).length === 0);
+        await ctx.close();
+      }
+      // ג. מחובר ורואה את ההיכרות עכשיו: "דלג" נשמר בשרת, והאירוע מבחין בין דילוג לסיום
+      {
+        const fake = baseFake(landmarks); fake.tables.profiles[0].onboarding_completed = false;
+        const fresh = { cookies: [], origins: [{ origin: base, localStorage: [{ name: 'magalim-welcome-seen', value: '1' }] }] };
+        const { ctx, page } = await newPage(browser, base, fake, { storageState: fresh });
+        await bootTo(page);
+        const shown = await page.evaluate(() => !document.getElementById('onboardingScreen').classList.contains('hidden'));
+        check('onboarding is shown to a signed-in user who has not done it', shown);
+        await page.click('#onboardingSkip');
+        await page.waitForTimeout(400);
+        const f = await page.evaluate(() => window.__FAKE);
+        check('skipping is saved on the server', profileUpdates(f).some(u => u.onboarding_completed === true));
+        const ev = f.calls.filter(c => c.table === 'analytics_events' && c.payload && c.payload.event_name === 'onboarding_finished').map(c => c.payload.payload);
+        check('the analytics event records that it was skipped', ev.length === 1 && ev[0].skipped === true, JSON.stringify(ev));
+        await ctx.close();
+      }
+    }
   } finally {
     await browser.close();
     server.close();
