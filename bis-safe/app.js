@@ -362,7 +362,7 @@
     return `
     <section class="page-head">
       <div class="container">
-        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/age">ליווי לפי גיל</a><span class="sep">/</span><span>${age.label}</span></nav>
+        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/age">ליווי לפי גיל</a><span class="sep" aria-hidden="true">/</span><span>${age.label}</span></nav>
         <h1>${age.label}: ${age.tag}</h1>
         <p class="lead">כאן ריכזתי מידע על שפה, תקשורת ואכילה בתקופה הזאת, לצד רעיונות להתבוננות ולזמן משותף בבית.</p>
         <p class="mb-0">אפשר לקרוא ברצף או לבחור את הנושא שמעסיק אתכם עכשיו.</p>
@@ -376,7 +376,7 @@
           <ul>${nav.map(([id, label]) => `<li><button type="button" data-scroll="sec-${id}">${label}</button></li>`).join("")}</ul>
           <div class="age-switch">
             <label for="age-switch">מעבר לגיל אחר</label>
-            <select id="age-switch" class="field-select" style="width:100%;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)">
+            <select id="age-switch" class="field-select" style="width:100%;font:inherit;padding:8px 10px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)">
               ${AGES.map((a) => `<option value="${a.id}" ${a.id === age.id ? "selected" : ""}>${a.label}</option>`).join("")}
             </select>
           </div>
@@ -447,7 +447,7 @@
     return `
     <section class="page-head">
       <div class="container">
-        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/topics">לפי נושא</a><span class="sep">/</span><span>${t.name}</span></nav>
+        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/topics">לפי נושא</a><span class="sep" aria-hidden="true">/</span><span>${t.name}</span></nav>
         <div class="topic-hero ${t.cls}">
           <span class="topic-icon">${icon(t.icon)}</span>
           <h1>${t.name}</h1>
@@ -576,7 +576,7 @@
             </div>
             <div class="form-foot">
               <button class="btn btn-primary" type="submit">שליחת הפנייה</button>
-              <p class="error" id="send-error" style="display:none;color:#B23B2A;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
+              <p class="error" id="send-error" role="alert" style="display:none;color:#B23B2A;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
             </div>
             <p class="privacy-note">הפרטים ישמשו רק לחזרה אליכם בעניין הפנייה. <a href="#/legal/privacy">מדיניות פרטיות</a></p>
           </form>
@@ -874,6 +874,14 @@
       el.setAttribute("aria-invalid", String(!ok));
       return ok;
     };
+    form.querySelectorAll(".field").forEach((f, i) => {
+      const ctl = f.querySelector("input:not([type=radio]), select, textarea");
+      if (!ctl) return;
+      const ids = [];
+      f.querySelectorAll(".hint, .error").forEach((m, j) => { m.id = m.id || `f${i}-msg${j}`; ids.push(m.id); });
+      if (ids.length) ctl.setAttribute("aria-describedby", ids.join(" "));
+      if (ctl.required) ctl.setAttribute("aria-required", "true");
+    });
     form.querySelectorAll("input, select").forEach((el) => {
       el.addEventListener("blur", () => { if (el.value) check(el); });
       el.addEventListener("input", () => { if (el.closest(".field") && el.closest(".field").classList.contains("invalid")) check(el); });
@@ -1047,7 +1055,15 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.hidden) closeModal();
+    if (modal.hidden) return;
+    if (e.key === "Escape") { closeModal(); return; }
+    if (e.key === "Tab") {
+      const f = [...modal.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
   navToggle.addEventListener("click", () => {

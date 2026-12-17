@@ -19,7 +19,7 @@
   --surface-2: #F4EDE2;
   --ink: #1F2E2D;
   --ink-soft: #4E5C5A;
-  --muted: #7A8584;
+  --muted: #5E6968;
   --line: #E6DDCF;
 
   --teal: #2F5D5A;
@@ -27,6 +27,8 @@
   --teal-50: #E3EEEA;
   --coral: #D7724F;
   --coral-50: #F9E6DD;
+  --coral-ink: #A84B2B; /* קורל לטקסט — עומד ב־4.5:1 */
+  --coral-btn: #B4552F;
   --mustard: #D9A441;
   --mustard-50: #F7ECD3;
   --sage: #8FAF95;
@@ -43,7 +45,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 
 body {
@@ -57,6 +59,9 @@ body {
 }
 
 h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.25; margin: 0 0 .5em; color: var(--ink); font-weight: 600; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+a, button, summary, select, label.chip { touch-action: manipulation; }
 h1 { font-size: clamp(2rem, 4.6vw, 3.25rem); letter-spacing: -.01em; }
 h2 { font-size: clamp(1.6rem, 3.2vw, 2.35rem); }
 h3 { font-size: 1.25rem; }
@@ -88,18 +93,18 @@ main:focus { outline: none; }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn-primary { background: var(--teal); color: #fff; }
 .btn-primary:hover { background: var(--teal-600); color: #fff; }
-.btn-coral { background: var(--coral); color: #fff; }
-.btn-coral:hover { background: #C3603F; color: #fff; }
+.btn-coral { background: var(--coral-btn); color: #fff; }
+.btn-coral:hover { background: var(--coral-ink); color: #fff; }
 .btn-outline { background: transparent; color: var(--teal); border-color: var(--teal); }
 .btn-outline:hover { background: var(--teal-50); color: var(--teal-600); }
 .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
-.btn-sm { min-height: 42px; padding: 0 1.1em; font-size: .95rem; }
-.btn-wa { background: #1F8A55; color: #fff; }
-.btn-wa:hover { background: #18734A; color: #fff; }
+.btn-sm { min-height: 44px; padding: 0 1.1em; font-size: .95rem; }
+.btn-wa { background: #187A4B; color: #fff; }
+.btn-wa:hover { background: #136640; color: #fff; }
 .btn-wa svg { fill: currentColor; stroke: none; }
 
-.link-arrow { font-weight: 600; text-decoration: none; display: inline-flex; gap: .35em; align-items: center; }
+.link-arrow { font-weight: 600; text-decoration: none; display: inline-flex; gap: .35em; align-items: center; min-height: 44px; }
 .link-arrow::after { content: "←"; transition: transform .2s; }
 .link-arrow:hover::after { transform: translateX(-4px); }
 
@@ -112,7 +117,7 @@ main:focus { outline: none; }
   border-bottom: 1px solid var(--line);
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
-.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); min-height: 48px; }
 .brand-mark { width: 42px; height: 42px; flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
 .brand-name { font-family: var(--font-head); font-weight: 700; font-size: 1.4rem; color: var(--teal); }
@@ -167,7 +172,7 @@ main:focus { outline: none; }
 .section-white { background: var(--surface); }
 .eyebrow {
   display: inline-block; font-weight: 600; font-size: .9rem; letter-spacing: .02em;
-  color: var(--coral); margin-bottom: 10px;
+  color: var(--coral-ink); margin-bottom: 10px;
 }
 .section-head { max-width: 680px; margin-bottom: 36px; }
 .section-head.center { margin-inline: auto; text-align: center; }
@@ -247,7 +252,7 @@ main:focus { outline: none; }
 .t-language { --accent: var(--teal); --accent-50: var(--teal-50); }
 .t-play { --accent: var(--coral); --accent-50: var(--coral-50); }
 .t-eating { --accent: var(--mustard); --accent-50: var(--mustard-50); }
-.t-play .btn-outline { color: #B35A3B; border-color: var(--coral); }
+.t-play .btn-outline { color: var(--coral-ink); border-color: var(--coral); }
 .t-play .btn-outline:hover { background: var(--coral-50); }
 .t-eating .btn-outline { color: #8C6418; border-color: var(--mustard); }
 .t-eating .btn-outline:hover { background: var(--mustard-50); }
@@ -273,7 +278,7 @@ main:focus { outline: none; }
   background: var(--surface); border-radius: var(--radius); padding: 24px; border: 1px solid var(--line);
 }
 .feature-num {
-  font-family: var(--font-head); font-weight: 700; font-size: .9rem; color: var(--coral);
+  font-family: var(--font-head); font-weight: 700; font-size: .9rem; color: var(--coral-ink);
   display: inline-block; margin-bottom: 14px; background: var(--coral-50); border-radius: 999px; padding: 2px 12px;
 }
 .feature h3 { font-size: 1.15rem; }
@@ -337,9 +342,10 @@ main:focus { outline: none; }
 .page-head { padding: 56px 0 36px; }
 .page-head .lead { max-width: 720px; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; font-size: .92rem; color: var(--muted); margin-bottom: 14px; }
-.breadcrumb a { color: var(--ink-soft); text-decoration: none; }
+.breadcrumb { align-items: center; }
+.breadcrumb a { color: var(--ink-soft); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .breadcrumb a:hover { color: var(--teal); text-decoration: underline; }
-.breadcrumb .sep { color: var(--line); }
+.breadcrumb .sep { color: var(--muted); }
 
 /* ---------- Age page ---------- */
 .age-layout { display: grid; gap: 32px; }
@@ -353,7 +359,7 @@ main:focus { outline: none; }
 @media (min-width: 980px) { .toc ul { flex-direction: column; gap: 2px; } }
 .toc button {
   font: 500 .98rem var(--font-body); color: var(--ink); background: var(--surface-2); border: 0;
-  padding: 8px 14px; border-radius: 999px; cursor: pointer; text-align: start; width: 100%;
+  padding: 8px 14px; min-height: 44px; border-radius: 999px; cursor: pointer; text-align: start; width: 100%;
 }
 @media (min-width: 980px) { .toc button { background: transparent; border-radius: 10px; } }
 .toc button:hover, .toc button.active { background: var(--teal-50); color: var(--teal-600); }
@@ -493,7 +499,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
 .badge-open { background: var(--sage-50); color: #3E6B47; }
 .badge-sub { background: var(--mustard-50); color: #8C6418; }
 .save-btn {
-  width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
   display: grid; place-items: center; cursor: pointer; color: var(--ink-soft);
 }
 .save-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -549,7 +555,8 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
 .footer-sub { margin: 0 0 12px; }
 .footer-tagline { color: var(--mustard-50); margin: 0; }
 .footer-title { font-weight: 700; color: #fff; margin-bottom: 10px; }
-.footer-links { display: grid; gap: 6px; }
+.footer-links { display: grid; gap: 0; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer-disclaimer { border-top: 1px solid rgba(255,255,255,.18); padding-top: 22px; font-size: .92rem; max-width: 880px; }
 .footer-copy { font-size: .85rem; opacity: .7; margin: 0; }
 
@@ -562,7 +569,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
   max-height: calc(100vh - 32px); overflow: auto; padding: 28px; box-shadow: var(--shadow-lg);
 }
 .modal-close {
-  position: absolute; top: 12px; inset-inline-end: 12px; width: 42px; height: 42px; border-radius: 50%;
+  position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid var(--line); background: var(--surface); font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--ink);
 }
 .video-ph {
@@ -1046,7 +1053,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
     return `
     <section class="page-head">
       <div class="container">
-        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/age">ליווי לפי גיל</a><span class="sep">/</span><span>${age.label}</span></nav>
+        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/age">ליווי לפי גיל</a><span class="sep" aria-hidden="true">/</span><span>${age.label}</span></nav>
         <h1>${age.label}: ${age.tag}</h1>
         <p class="lead">כאן ריכזתי מידע על שפה, תקשורת ואכילה בתקופה הזאת, לצד רעיונות להתבוננות ולזמן משותף בבית.</p>
         <p class="mb-0">אפשר לקרוא ברצף או לבחור את הנושא שמעסיק אתכם עכשיו.</p>
@@ -1060,7 +1067,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
           <ul>${nav.map(([id, label]) => `<li><button type="button" data-scroll="sec-${id}">${label}</button></li>`).join("")}</ul>
           <div class="age-switch">
             <label for="age-switch">מעבר לגיל אחר</label>
-            <select id="age-switch" class="field-select" style="width:100%;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)">
+            <select id="age-switch" class="field-select" style="width:100%;font:inherit;padding:8px 10px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)">
               ${AGES.map((a) => `<option value="${a.id}" ${a.id === age.id ? "selected" : ""}>${a.label}</option>`).join("")}
             </select>
           </div>
@@ -1131,7 +1138,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
     return `
     <section class="page-head">
       <div class="container">
-        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/topics">לפי נושא</a><span class="sep">/</span><span>${t.name}</span></nav>
+        <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/topics">לפי נושא</a><span class="sep" aria-hidden="true">/</span><span>${t.name}</span></nav>
         <div class="topic-hero ${t.cls}">
           <span class="topic-icon">${icon(t.icon)}</span>
           <h1>${t.name}</h1>
@@ -1260,7 +1267,7 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
             </div>
             <div class="form-foot">
               <button class="btn btn-primary" type="submit">שליחת הפנייה</button>
-              <p class="error" id="send-error" style="display:none;color:#B23B2A;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
+              <p class="error" id="send-error" role="alert" style="display:none;color:#B23B2A;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
             </div>
             <p class="privacy-note">הפרטים ישמשו רק לחזרה אליכם בעניין הפנייה. <a href="#/legal/privacy">מדיניות פרטיות</a></p>
           </form>
@@ -1558,6 +1565,14 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
       el.setAttribute("aria-invalid", String(!ok));
       return ok;
     };
+    form.querySelectorAll(".field").forEach((f, i) => {
+      const ctl = f.querySelector("input:not([type=radio]), select, textarea");
+      if (!ctl) return;
+      const ids = [];
+      f.querySelectorAll(".hint, .error").forEach((m, j) => { m.id = m.id || `f${i}-msg${j}`; ids.push(m.id); });
+      if (ids.length) ctl.setAttribute("aria-describedby", ids.join(" "));
+      if (ctl.required) ctl.setAttribute("aria-required", "true");
+    });
     form.querySelectorAll("input, select").forEach((el) => {
       el.addEventListener("blur", () => { if (el.value) check(el); });
       el.addEventListener("input", () => { if (el.closest(".field") && el.closest(".field").classList.contains("invalid")) check(el); });
@@ -1731,7 +1746,15 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; min-inli
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.hidden) closeModal();
+    if (modal.hidden) return;
+    if (e.key === "Escape") { closeModal(); return; }
+    if (e.key === "Tab") {
+      const f = [...modal.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
   navToggle.addEventListener("click", () => {
