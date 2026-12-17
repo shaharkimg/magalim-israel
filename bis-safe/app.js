@@ -72,34 +72,44 @@
     return i < 0;
   }
 
-  /* ================== אייקונים ================== */
+  /* אייקונים: Phosphor Icons (MIT), משקל regular/fill, מוטמעים כ־SVG */
   const ICONS = {
-    chat: '<path d="M21 12c0 4.4-4 8-9 8-1.4 0-2.8-.3-4-.8L3 20l1.2-3.6C3.4 15.1 3 13.6 3 12c0-4.4 4-8 9-8s9 3.6 9 8Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
-    blocks: '<rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/>',
-    bowl: '<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>',
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-    home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>',
-    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>',
-    sign: '<path d="M12 3v18M5 6h11l3 3-3 3H5z"/>',
-    flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
-    tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-    video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
-    guide: '<path d="M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1Z"/><path d="M12 6v14"/>',
-    sheet: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
-    bookmark: '<path d="M6 3h12v18l-6-4-6 4Z"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
-    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
-    resume: '<circle cx="12" cy="12" r="9"/><path d="M14 8.5v7l-5-3.5z"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    check: '<path d="m5 12 5 5 9-10"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
+      "chat": "<path d=\"M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM84,116a12,12,0,1,0,12,12A12,12,0,0,0,84,116Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,172,116Zm60,12A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z\"/>",
+      "blocks": "<path d=\"M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z\"/>",
+      "bowl": "<path d=\"M224,104h-8.37a88,88,0,0,0-175.26,0H32a8,8,0,0,0-8,8,104.35,104.35,0,0,0,56,92.28V208a16,16,0,0,0,16,16h64a16,16,0,0,0,16-16v-3.72A104.35,104.35,0,0,0,232,112,8,8,0,0,0,224,104Zm-24.46,0H148.12a71.84,71.84,0,0,1,41.27-29.57A71.45,71.45,0,0,1,199.54,104ZM173.48,56.23q2.75,2.25,5.27,4.75a87.92,87.92,0,0,0-49.15,43H100.1A72.26,72.26,0,0,1,168,56C169.83,56,171.66,56.09,173.48,56.23ZM128,40a71.87,71.87,0,0,1,19,2.57A88.36,88.36,0,0,0,83.33,104H56.46A72.08,72.08,0,0,1,128,40Zm36.66,152A8,8,0,0,0,160,199.3V208H96v-8.7A8,8,0,0,0,91.34,192a88.29,88.29,0,0,1-51-72H215.63A88.29,88.29,0,0,1,164.66,192Z\"/>",
+      "moon": "<path d=\"M240,96a8,8,0,0,1-8,8H216v16a8,8,0,0,1-16,0V104H184a8,8,0,0,1,0-16h16V72a8,8,0,0,1,16,0V88h16A8,8,0,0,1,240,96ZM144,56h8v8a8,8,0,0,0,16,0V56h8a8,8,0,0,0,0-16h-8V32a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16Zm72.77,97a8,8,0,0,1,1.43,8A96,96,0,1,1,95.07,37.8a8,8,0,0,1,10.6,9.06A88.07,88.07,0,0,0,209.14,150.33,8,8,0,0,1,216.77,153Zm-19.39,14.88c-1.79.09-3.59.14-5.38.14A104.11,104.11,0,0,1,88,64c0-1.79,0-3.59.14-5.38A80,80,0,1,0,197.38,167.86Z\"/>",
+      "eye": "<path d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>",
+      "home": "<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"/>",
+      "bulb": "<path d=\"M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Zm-16.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z\"/>",
+      "sign": "<path d=\"M246,106.65,212.33,69.3A16,16,0,0,0,200.44,64H136V32a8,8,0,0,0-16,0V64H40A16,16,0,0,0,24,80v64a16,16,0,0,0,16,16h80v64a8,8,0,0,0,16,0V160h64.44a16,16,0,0,0,11.89-5.3L246,117.35A8,8,0,0,0,246,106.65ZM200.44,144H40V80H200.44l28.8,32Z\"/>",
+      "flask": "<path d=\"M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z\"/>",
+      "tag": "<path d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z\"/>",
+      "video": "<path d=\"M251.77,73a8,8,0,0,0-8.21.39L208,97.05V72a16,16,0,0,0-16-16H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V159l35.56,23.71A8,8,0,0,0,248,184a8,8,0,0,0,8-8V80A8,8,0,0,0,251.77,73ZM192,184H32V72H192V184Zm48-22.95-32-21.33V116.28L240,95Z\"/>",
+      "guide": "<path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z\"/>",
+      "sheet": "<path d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z\"/>",
+      "bookmark": "<path d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z\"/>",
+      "info": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>",
+      "calendar": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>",
+      "search": "<path d=\"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z\"/>",
+      "check": "<path d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>",
+      "user": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z\"/>",
+      "heart": "<path d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"/>",
+      "resume": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48.24-94.78-64-40A8,8,0,0,0,100,88v80a8,8,0,0,0,12.24,6.78l64-40a8,8,0,0,0,0-13.56ZM116,153.57V102.43L156.91,128Z\"/>",
+      "arrow": "<path d=\"M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z\"/>",
+      "wa": "<path d=\"M187.58,144.84l-32-16a8,8,0,0,0-8,.5l-14.69,9.8a40.55,40.55,0,0,1-16-16l9.8-14.69a8,8,0,0,0,.5-8l-16-32A8,8,0,0,0,104,64a40,40,0,0,0-40,40,88.1,88.1,0,0,0,88,88,40,40,0,0,0,40-40A8,8,0,0,0,187.58,144.84ZM152,176a72.08,72.08,0,0,1-72-72A24,24,0,0,1,99.29,80.46l11.48,23L101,118a8,8,0,0,0-.73,7.51,56.47,56.47,0,0,0,30.15,30.15A8,8,0,0,0,138,155l14.61-9.74,23,11.48A24,24,0,0,1,152,176ZM128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z\"/>",
+      "x": "<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>",
+      "plus": "<path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>",
+      "smiley": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.07,48c-10.29,17.79-27.4,28-46.93,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.07-20a8,8,0,0,1,13.86,8Z\"/>",
+      "book": "<path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64ZM160,88h40a8,8,0,0,1,0,16H160a8,8,0,0,1,0-16Zm48,40a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,128Zm0,32a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,160Z\"/>",
+      "baby": "<path d=\"M92,140a12,12,0,1,1,12-12A12,12,0,0,1,92,140Zm72-24a12,12,0,1,0,12,12A12,12,0,0,0,164,116Zm-12.27,45.23a45,45,0,0,1-47.46,0,8,8,0,0,0-8.54,13.54,61,61,0,0,0,64.54,0,8,8,0,0,0-8.54-13.54ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88.11,88.11,0,0,0-84.09-87.91C120.32,56.38,120,71.88,120,72a8,8,0,0,0,16,0,8,8,0,0,1,16,0,24,24,0,0,1-48,0c0-.73.13-14.3,8.46-30.63A88,88,0,1,0,216,128Z\"/>",
+      "bookmarkFill": "<path d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z\"/>",
+      "playFill": "<path d=\"M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z\"/>",
+      "waFill": "<path d=\"M152.58,145.23l23,11.48A24,24,0,0,1,152,176a72.08,72.08,0,0,1-72-72A24,24,0,0,1,99.29,80.46l11.48,23L101,118a8,8,0,0,0-.73,7.51,56.47,56.47,0,0,0,30.15,30.15A8,8,0,0,0,138,155ZM232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-40,24a8,8,0,0,0-4.42-7.16l-32-16a8,8,0,0,0-8,.5l-14.69,9.8a40.55,40.55,0,0,1-16-16l9.8-14.69a8,8,0,0,0,.5-8l-16-32A8,8,0,0,0,104,64a40,40,0,0,0-40,40,88.1,88.1,0,0,0,88,88A40,40,0,0,0,192,152Z\"/>"
   };
-  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
-  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg>';
-  const WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-1.7-.1a15.6 15.6 0 0 1-5.6-4.6c-.8-1-1.3-2.2-1.3-3.3 0-1.1.6-1.7.8-1.9.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.2 1.6 2a7.6 7.6 0 0 0 2.4 1.5c.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4Z"/></svg>';
+
+  const icon = (name) => `<svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  const PLAY = icon("playFill");
+  const WA_ICON = icon("waFill");
 
   /* ================== רכיבים משותפים ================== */
   function waLink() {
@@ -108,31 +118,31 @@
     return n ? `https://wa.me/${n}?text=${text}` : `https://wa.me/?text=${text}`;
   }
 
+  /* מסלול הגילאים: נקודה שגדלה עם הילד */
   function ageCards(topicId) {
-    return `<div class="age-grid">${AGES.map((a, i) => {
-      const size = 14 + i * 3.6;
+    return `<ol class="rail">${AGES.map((a, i) => {
       const href = `#/age/${a.id}${topicId ? "/" + topicId : ""}`;
-      return `<a class="age-card" href="${href}">
-        <span class="age-dot" aria-hidden="true"><span style="width:${size}px;height:${size}px"></span></span>
-        <span><span class="age-label">${a.label}</span><span class="age-tag">${a.tag}</span></span>
-        <span class="chev" aria-hidden="true">←</span>
-      </a>`;
-    }).join("")}</div>`;
+      return `<li style="--i:${i}"><a class="stop" href="${href}">
+        <span class="stop-dot" aria-hidden="true"><span></span></span>
+        <span class="stop-text"><span class="stop-age">${a.label}</span><span class="stop-tag">${a.tag}</span></span>
+      </a></li>`;
+    }).join("")}</ol>`;
   }
 
+  /* בנטו נושאים: שלושה תאים בשלושה משקלים */
   function topicCards(headingLevel) {
     const h = headingLevel || "h3";
-    return `<div class="topic-grid">${TOPICS.map((t) => `
-      <article class="topic-card ${t.cls}">
-        <span class="topic-icon">${icon(t.icon)}</span>
-        <${h}>${t.name}</${h}>
+    return `<div class="bento">${TOPICS.map((t, i) => `
+      <article class="tile ${t.cls} ${i === 0 ? "tile-lg" : ""} reveal">
+        <span class="tile-icon">${icon(t.icon)}</span>
+        <${h} class="tile-title">${t.name}</${h}>
         <p>${t.desc}</p>
-        <a class="btn btn-outline btn-sm" href="#/topic/${t.id}">${t.cta}</a>
+        <a class="btn ${i === 0 ? "btn-paper" : "btn-ink"}" href="#/topic/${t.id}">${t.cta}<span class="arr">${icon("arrow")}</span></a>
       </article>`).join("")}</div>`;
   }
 
   function faqBlock() {
-    return `<div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
+    return `<div class="faq">${FAQ.map(([q, a]) => `<details><summary><span>${q}</span><span class="faq-plus">${icon("plus")}</span></summary><p>${a}</p></details>`).join("")}</div>`;
   }
 
   function slot(text) {
@@ -140,47 +150,16 @@
   }
 
   function contactCta(title, text, btn) {
-    return `<section class="section-sm"><div class="container"><div class="contact-cta">
-      <span class="eyebrow">פנייה אישית</span>
-      <h2>${title}</h2>
-      ${text ? `<p class="lead">${text}</p>` : ""}
-      <div class="actions" style="justify-content:center">
-        <a class="btn btn-coral" href="#/consult">${btn}</a>
+    return `<section class="section"><div class="container">
+      <div class="say reveal">
+        <div class="say-bubble">
+          <h2>${title}</h2>
+          ${text ? `<p>${text}</p>` : ""}
+          <a class="btn btn-accent" href="#/consult">${btn}</a>
+        </div>
+        <span class="say-tail" aria-hidden="true"></span>
       </div>
-    </div></div></section>`;
-  }
-
-  function heroArt() {
-    return `<svg viewBox="0 0 440 420" role="img" aria-label="איור: בועות דיבור וקערת אוכל">
-      <path d="M226 24c104 4 190 66 192 176 2 112-80 196-196 198C106 400 22 326 22 214 22 104 116 20 226 24Z" fill="#E7EFE6"/>
-      <circle cx="380" cy="64" r="16" fill="#F7ECD3"/>
-      <circle cx="54" cy="96" r="10" fill="#F9E6DD"/>
-      <circle cx="404" cy="300" r="8" fill="#D7724F" opacity=".5"/>
-      <g>
-        <rect x="64" y="132" width="132" height="84" rx="42" fill="#D7724F"/>
-        <path d="M150 208l34 34-6-40z" fill="#D7724F"/>
-        <path d="M98 174c10-12 20 12 30 0s20 12 30 0" fill="none" stroke="#FBF6EE" stroke-width="6" stroke-linecap="round"/>
-      </g>
-      <g>
-        <rect x="176" y="62" width="214" height="136" rx="60" fill="#2F5D5A"/>
-        <path d="M322 190l40 46-4-58z" fill="#2F5D5A"/>
-        <circle cx="236" cy="130" r="12" fill="#FBF6EE"/>
-        <circle cx="283" cy="130" r="12" fill="#D9A441"/>
-        <circle cx="330" cy="130" r="12" fill="#FBF6EE"/>
-      </g>
-      <g>
-        <circle cx="186" cy="262" r="12" fill="#8FAF95"/>
-        <circle cx="214" cy="254" r="14" fill="#D7724F" opacity=".85"/>
-        <circle cx="244" cy="262" r="11" fill="#8FAF95"/>
-        <path d="M118 286h204a102 88 0 0 1-204 0Z" fill="#D9A441"/>
-        <rect x="108" y="276" width="224" height="18" rx="9" fill="#C8922F"/>
-        <path d="M150 320c30 14 110 14 140 0" fill="none" stroke="#F7ECD3" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-      </g>
-      <g transform="rotate(-28 340 300)">
-        <ellipse cx="340" cy="250" rx="16" ry="22" fill="#FBF6EE" stroke="#2F5D5A" stroke-width="5"/>
-        <rect x="335" y="270" width="10" height="70" rx="5" fill="#2F5D5A"/>
-      </g>
-    </svg>`;
+    </div></section>`;
   }
 
   /* ================== תצוגות ================== */
@@ -188,123 +167,140 @@
     return `
     <section class="hero">
       <div class="container hero-grid">
-        <div class="fade-in">
-          <span class="hero-kicker"><span class="dot"></span>שפה, תקשורת ואכילה. מלידה ועד כיתה א׳.</span>
-          <h1>להבין את השלב שלהם.<br><em>למצוא את הדרך שלכם.</em></h1>
-          <p class="lead">בין המלמול הראשון לשיחה שלמה, ובין ההתנסות הראשונה באוכל לארוחה משפחתית, עולות הרבה שאלות.</p>
-          <p class="lead">כאן תמצאו מידע ברור על התפתחות שפה, תקשורת ואכילה, רעיונות לשגרה בבית ואפשרות לליווי אישי — בהתאם לגיל, לצרכים ולמשפחה שלכם.</p>
+        <div class="hero-copy">
+          <p class="hand hero-kicker">שפה, תקשורת ואכילה. מלידה ועד כיתה א׳.</p>
+          <h1 class="hero-title"><span>להבין את השלב שלהם.</span> <span class="accent">למצוא את הדרך שלכם.</span></h1>
+          <p class="hero-sub">בין המלמול הראשון לשיחה שלמה, ובין ההתנסות הראשונה באוכל לארוחה משפחתית, עולות הרבה שאלות.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-scroll="ages">למציאת השלב שלנו</button>
-            <a class="btn btn-ghost" href="#/consult">יש לי שאלה</a>
+            <button class="btn btn-primary btn-lg" type="button" data-scroll="ages">למציאת השלב שלנו</button>
+            <a class="btn btn-line btn-lg" href="#/consult">יש לי שאלה</a>
           </div>
-          <p class="note">אפשר להתחיל לקרוא בלי הרשמה.</p>
         </div>
-        <div class="hero-art">${heroArt()}</div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="bubble">
+            <ul class="bubble-words">
+              <li><span class="bw-ic">${icon("chat")}</span>שפה</li>
+              <li><span class="bw-ic">${icon("blocks")}</span>תקשורת</li>
+              <li><span class="bw-ic">${icon("bowl")}</span>אכילה</li>
+            </ul>
+          </div>
+          <span class="bubble-tail"></span>
+          <span class="crumb c1"></span><span class="crumb c2"></span><span class="crumb c3"></span>
+        </div>
       </div>
     </section>
 
-    <section class="section section-white" id="ages">
+    <section class="lede">
+      <div class="container lede-inner reveal">
+        <p class="lede-text">כאן תמצאו מידע ברור על התפתחות שפה, תקשורת ואכילה, רעיונות לשגרה בבית ואפשרות לליווי אישי — בהתאם לגיל, לצרכים ולמשפחה שלכם.</p>
+        <p class="lede-note">${icon("check")}אפשר להתחיל לקרוא בלי הרשמה.</p>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="ages">
       <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">בחירת גיל</span>
+        <div class="head reveal">
           <h2>מה מעסיק אתכם בשלב הזה?</h2>
           <p class="lead">בחרו את גיל הילד או הילדה כדי להגיע לתוכן המתאים לכם.</p>
         </div>
         ${ageCards()}
-        <p class="note age-disclaimer">החלוקה לגילאים עוזרת להתמצא בתוכן. היא אינה מבחן או קביעה לגבי ההתפתחות של ילדכם.</p>
+        <p class="note rail-note">החלוקה לגילאים עוזרת להתמצא בתוכן. היא אינה מבחן או קביעה לגבי ההתפתחות של ילדכם.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">בחירת נושא</span>
-          <h2>אפשר להתחיל גם מהשאלה שלכם</h2>
-        </div>
+        <div class="head reveal"><h2>אפשר להתחיל גם מהשאלה שלכם</h2></div>
         ${topicCards()}
       </div>
     </section>
 
-    <section class="section section-alt">
-      <div class="container approach">
-        <div>
-          <span class="eyebrow">הגישה</span>
-          <h2>לא צריך להפוך את הבית לחדר טיפולים</h2>
-          <p class="lead">ספר לפני השינה, משחק על השטיח או ארוחה משותפת יכולים להיות הזדמנות להתבונן, להתחבר וללמוד.</p>
-          <p>המטרה כאן היא לעזור לכם להבין מה אתם רואים ולבחור רעיונות שמתאימים לחיים שלכם — בלי להעמיס עוד משימות על היום.</p>
+    <section class="section">
+      <div class="container">
+        <div class="manifesto reveal">
+          <h2 class="manifesto-title">לא צריך להפוך את הבית ל<s>חדר טיפולים</s></h2>
+          <div class="manifesto-body">
+            <p class="lead">ספר לפני השינה, משחק על השטיח או ארוחה משותפת יכולים להיות הזדמנות להתבונן, להתחבר וללמוד.</p>
+            <p>המטרה כאן היא לעזור לכם להבין מה אתם רואים ולבחור רעיונות שמתאימים לחיים שלכם — בלי להעמיס עוד משימות על היום.</p>
+          </div>
+          <ul class="moments" aria-label="רגעים מהיום־יום">
+            <li><span>${icon("moon")}</span>ספר לפני השינה</li>
+            <li><span>${icon("blocks")}</span>משחק על השטיח</li>
+            <li><span>${icon("bowl")}</span>ארוחה משותפת</li>
+          </ul>
         </div>
-        <div class="moments" aria-hidden="true">
-          <div class="moment"><span class="moment-icon" style="background:var(--teal-50);color:var(--teal)">${icon("moon")}</span><div><strong>ספר לפני השינה</strong><span>רגע שקט של מילים, תמונות וקרבה</span></div></div>
-          <div class="moment"><span class="moment-icon" style="background:var(--coral-50);color:var(--coral)">${icon("blocks")}</span><div><strong>משחק על השטיח</strong><span>תורות, חיקוי והפתעות קטנות</span></div></div>
-          <div class="moment"><span class="moment-icon" style="background:var(--mustard-50);color:#B5852A">${icon("bowl")}</span><div><strong>ארוחה משותפת</strong><span>טעמים, מרקמים ושיחה סביב השולחן</span></div></div>
+      </div>
+    </section>
+
+    <section class="section section-tint">
+      <div class="container split">
+        <div class="split-side reveal">
+          <h2>מההסבר אל היום־יום</h2>
+          <a class="btn btn-primary" href="#/age/12-18m">להצצה במדריך לדוגמה</a>
+        </div>
+        <div class="gains">
+          <div class="gain reveal"><span class="gain-ic">${icon("eye")}</span><h3>מבינים מה קורה</h3><p>הסברים על שפה, תקשורת ואכילה, עם פירוש פשוט למונחים המקצועיים.</p></div>
+          <div class="gain reveal"><span class="gain-ic">${icon("home")}</span><h3>רואים איך זה נראה</h3><p>דוגמאות מתוך מצבים מוכרים בבית, במשחק ובארוחה.</p></div>
+          <div class="gain reveal"><span class="gain-ic">${icon("bulb")}</span><h3>בוחרים מה לנסות</h3><p>רעיונות קטנים שאפשר לשלב בשגרה, בהתאם לילד ולמשפחה.</p></div>
+          <div class="gain reveal"><span class="gain-ic">${icon("sign")}</span><h3>יודעים מתי לפנות</h3><p>מידע שעוזר לנסח את השאלה ולהבין מתי כדאי לקבל התייחסות אישית.</p></div>
         </div>
       </div>
     </section>
 
     <section class="section">
-      <div class="container">
-        <div class="section-head">
-          <span class="eyebrow">מה מקבלים באתר</span>
-          <h2>מההסבר אל היום־יום</h2>
-        </div>
-        <div class="feature-grid">
-          <div class="feature"><span class="feature-num">01</span><h3>מבינים מה קורה</h3><p>הסברים על שפה, תקשורת ואכילה, עם פירוש פשוט למונחים המקצועיים.</p></div>
-          <div class="feature"><span class="feature-num">02</span><h3>רואים איך זה נראה</h3><p>דוגמאות מתוך מצבים מוכרים בבית, במשחק ובארוחה.</p></div>
-          <div class="feature"><span class="feature-num">03</span><h3>בוחרים מה לנסות</h3><p>רעיונות קטנים שאפשר לשלב בשגרה, בהתאם לילד ולמשפחה.</p></div>
-          <div class="feature"><span class="feature-num">04</span><h3>יודעים מתי לפנות</h3><p>מידע שעוזר לנסח את השאלה ולהבין מתי כדאי לקבל התייחסות אישית.</p></div>
-        </div>
-        <a class="btn btn-outline" href="#/age/12-18m">להצצה במדריך לדוגמה</a>
-      </div>
-    </section>
-
-    <section class="section section-white">
-      <div class="container intro">
-        <div class="portrait"><span class="portrait-initial">ל</span><span class="portrait-note">כאן תופיע תמונה</span></div>
-        <div>
-          <span class="eyebrow">היכרות קצרה</span>
+      <div class="container meet">
+        <figure class="arch reveal">
+          <!-- TODO: תמונה של לירון, 4:5, לפחות 900x1125 -->
+          <span class="arch-initial">ל</span>
+          <figcaption>כאן תופיע תמונה של לירון</figcaption>
+        </figure>
+        <div class="meet-text reveal">
+          <p class="hand">היכרות קצרה</p>
           <h2>נעים להכיר, אני לירון</h2>
           <p class="lead">אני לירון מעודה־כהן, קלינאית תקשורת.</p>
           <p>יצרתי את ביס־סייפ כדי לתת להורים מקום נגיש לשאלות שעולות סביב שפה, תקשורת ואכילה: מה אנחנו רואים? איך אפשר לתמוך בילד בבית? ומתי כדאי לפנות לעזרה?</p>
           <p>חשוב לי לחבר בין ידע מקצועי לבין ההיכרות שלכם עם הילד שלכם, ולתת מקום גם לשאלות הקטנות שקשה לדעת את מי לשאול.</p>
-          <a class="link-arrow" href="#/about">עוד עליי ועל הגישה שלי</a>
+          <a class="link-arrow" href="#/about">עוד עליי ועל הגישה שלי${icon("arrow")}</a>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <div class="band">
-          <span class="band-deco"></span>
-          <div>
-            <span class="eyebrow">ספריית ההדרכות</span>
+        <div class="shelf reveal">
+          <div class="shelf-text">
             <h2>רוצים לראות גם איך?</h2>
             <p>בספריית ההדרכות תמצאו סרטוני הדגמה, מדריכים ודפי עזר, מסודרים לפי גיל ונושא.</p>
             <p>אפשר לבחור את מה שרלוונטי לכם עכשיו ולחזור לתוכן בזמן שנוח לכם.</p>
-            <a class="btn btn-light" href="#/library">מה כוללת הספרייה?</a>
+            <a class="btn btn-primary" href="#/library">מה כוללת הספרייה?</a>
           </div>
-          <div class="media-stack" aria-hidden="true">
-            <div class="media-pill">${icon("video")}סרטוני הדגמה</div>
-            <div class="media-pill">${icon("guide")}מדריכים ממוקדים</div>
-            <div class="media-pill">${icon("sheet")}דפי עזר</div>
-          </div>
+          <ul class="books" aria-hidden="true">
+            <li class="book b1">${icon("video")}<span>סרטוני הדגמה</span></li>
+            <li class="book b2">${icon("guide")}<span>מדריכים ממוקדים</span></li>
+            <li class="book b3">${icon("sheet")}<span>דפי עזר</span></li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <section class="section-sm">
-      <div class="container"><div class="contact-cta">
-        <span class="eyebrow">פנייה אישית</span>
-        <h2>יש שאלה שנשארה פתוחה?</h2>
-        <p class="lead">לפעמים קוראים ומבינים, ועדיין רוצים לדבר על הילד שלנו.</p>
-        <p>אפשר לפנות אליי, לתאר בקצרה מה מעסיק אתכם ולברר איזה סוג של מענה עשוי להתאים.</p>
-        <div class="actions" style="justify-content:center"><a class="btn btn-coral" href="#/consult">לפנייה ללירון</a></div>
-        <p class="note" style="margin:14px 0 0">אין צורך לדעת מראש איזה שירות לבקש.</p>
-      </div></div>
+    <section class="section section-tint">
+      <div class="container">
+        <div class="say reveal">
+          <div class="say-bubble">
+            <h2>יש שאלה שנשארה פתוחה?</h2>
+            <p class="say-lead">לפעמים קוראים ומבינים, ועדיין רוצים לדבר על הילד שלנו.</p>
+            <p>אפשר לפנות אליי, לתאר בקצרה מה מעסיק אתכם ולברר איזה סוג של מענה עשוי להתאים.</p>
+            <a class="btn btn-accent btn-lg" href="#/consult">לפנייה ללירון</a>
+            <p class="say-note">אין צורך לדעת מראש איזה שירות לבקש.</p>
+          </div>
+          <span class="say-tail" aria-hidden="true"></span>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="faq">
-      <div class="container">
-        <div class="section-head center"><span class="eyebrow">שאלות נפוצות</span><h2>שאלות שחוזרות על עצמן</h2></div>
+      <div class="container narrow">
+        <h2 class="reveal">שאלות נפוצות</h2>
         ${faqBlock()}
       </div>
     </section>`;
@@ -617,7 +613,7 @@
         </div>
         <div class="lib-foot">
           <span class="badge ${item.open ? "badge-open" : "badge-sub"}">${item.open ? "פתוח לצפייה" : "כלול במנוי"}</span>
-          <button class="save-btn" type="button" data-save="${item.id}" aria-pressed="${saved}" aria-label="${saved ? "הסרה מהתוכן השמור" : "שמירה לצפייה מאוחרת"}">${icon("bookmark")}</button>
+          <button class="save-btn" type="button" data-save="${item.id}" aria-pressed="${saved}" aria-label="${saved ? "הסרה מהתוכן השמור" : "שמירה לצפייה מאוחרת"}"><span class="i-off">${icon("bookmark")}</span><span class="i-on">${icon("bookmarkFill")}</span></button>
         </div>
       </div>
     </article>`;
@@ -838,7 +834,7 @@
     openModal(`
       <h2 id="modal-title">פרטי ההצטרפות</h2>
       <p>פרטי הגישה, המחיר ותנאי המנוי יופיעו כאן לפני ההצטרפות, כך שתוכלו לדעת בדיוק מה כלול.</p>
-      ${slot("מחיר, משך המנוי, מה כלול ותנאי ביטול — יתווספו כאן.")}
+      ${slot("מחיר, משך המנוי, מה כלול ותנאי ביטול יתווספו כאן.")}
       <div class="actions" style="margin-top:20px">
         <a class="btn btn-primary" href="#/consult" data-close>לשאלה על הספרייה</a>
         <button class="btn btn-ghost" type="button" data-close>חזרה לספרייה</button>
@@ -922,6 +918,18 @@
         btn.disabled = false;
         btn.textContent = "שליחת הפנייה";
       }
+    });
+  }
+
+  /* ================== חשיפה בגלילה ================== */
+  const io = "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: 0.12 })
+    : null;
+  function observeReveals() {
+    main.querySelectorAll(".reveal").forEach((el, i) => {
+      if (!io) { el.classList.add("in"); return; }
+      el.style.setProperty("--d", (i % 4) * 70 + "ms");
+      io.observe(el);
     });
   }
 
@@ -1010,6 +1018,7 @@
     }
     if (p0 === "consult") bindForm();
 
+    observeReveals();
     main.focus({ preventScroll: true });
     const target = p0 === "age" && p2 ? "sec-" + p2 : null;
     if (target) requestAnimationFrame(() => scrollToId(target, false));
