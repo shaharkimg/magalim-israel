@@ -306,32 +306,54 @@
     </section>`;
   }
 
+  /* ---------- רכיבים לעמודים הפנימיים ---------- */
+
+  /* סימן בועה עם ביס לראש העמוד (דקורטיבי בלבד) */
+  function headMark(ic, tone) {
+    return `<div class="head-mark ${tone || ""}" aria-hidden="true">
+      <span class="hm-bubble">${icon(ic)}</span><span class="hm-tail"></span>
+      <span class="crumb c1"></span><span class="crumb c2"></span>
+    </div>`;
+  }
+
+  /* רשימת גילאים מורחבת: נקודה שגדלה, גיל, תיאור וחץ */
+  function ageList(topicId) {
+    return `<ol class="age-list">${AGES.map((a, i) => `
+      <li style="--i:${i}"><a href="#/age/${a.id}${topicId ? "/" + topicId : ""}">
+        <span class="al-dot" aria-hidden="true"><span></span></span>
+        <span class="al-age">${a.label}</span>
+        <span class="al-tag">${a.tag}</span>
+        <span class="al-go" aria-hidden="true">${icon("arrow")}</span>
+      </a></li>`).join("")}</ol>`;
+  }
+
   function viewAgeIndex() {
     return `
     <section class="page-head">
-      <div class="container">
-        <span class="eyebrow">לפי גיל</span>
-        <h1>כל שלב והשאלות שלו</h1>
-        <p class="lead">בחרו גיל כדי לקרוא על שפה, תקשורת ואכילה, ולמצוא רעיונות שמתאימים לשגרה שלכם.</p>
-        <div class="note-box">${icon("info")}<p>המידע מחולק לתקופות כדי להקל על ההתמצאות. כל ילד מגיע עם דרך משלו, והמידע באתר אינו מחליף היכרות והערכה אישית.</p></div>
+      <div class="container ph-grid">
+        <div>
+          <span class="eyebrow">לפי גיל</span>
+          <h1>כל שלב והשאלות שלו</h1>
+          <p class="lead">בחרו גיל כדי לקרוא על שפה, תקשורת ואכילה, ולמצוא רעיונות שמתאימים לשגרה שלכם.</p>
+          <div class="note-box">${icon("info")}<p>המידע מחולק לתקופות כדי להקל על ההתמצאות. כל ילד מגיע עם דרך משלו, והמידע באתר אינו מחליף היכרות והערכה אישית.</p></div>
+        </div>
+        ${headMark("baby", "green")}
       </div>
     </section>
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container">
-        ${ageCards()}
-        <div class="contact-cta" style="margin-top:40px;background:var(--surface-2)">
-          <h2 style="font-size:1.6rem">מחפשים משהו מסוים?</h2>
-          <p>אפשר לעבור ישירות לשפה ודיבור, תקשורת ומשחק או אכילה.</p>
-          <div class="actions" style="justify-content:center">
-            ${TOPICS.map((t) => `<a class="btn btn-ghost btn-sm" href="#/topic/${t.id}">${t.short || t.name}</a>`).join("")}
+        ${ageList()}
+        <div class="topic-jump reveal">
+          <div>
+            <h2>מחפשים משהו מסוים?</h2>
+            <p class="mb-0">אפשר לעבור ישירות לשפה ודיבור, תקשורת ומשחק או אכילה.</p>
           </div>
+          <ul class="jump-links">
+            ${TOPICS.map((t) => `<li><a class="jump ${t.cls}" href="#/topic/${t.id}"><span class="topic-icon">${icon(t.icon)}</span>${t.short || t.name}</a></li>`).join("")}
+          </ul>
         </div>
       </div>
     </section>`;
-  }
-
-  function contentCard(cls, ic, title, text) {
-    return `<div class="content-card ${cls}"><h3><span class="ci">${icon(ic)}</span>${title}</h3>${slot(text)}</div>`;
   }
 
   function viewAge(ageId) {
@@ -341,63 +363,79 @@
     const prev = AGES[idx - 1];
     const next = AGES[idx + 1];
     const nav = [
-      ["language", "שפה ודיבור"], ["play", "תקשורת ומשחק"], ["eating", "אכילה"],
-      ["home", "רעיונות לבית"], ["consult", "מתי כדאי להתייעץ"],
+      ["language", "שפה ודיבור", "chat"], ["play", "תקשורת ומשחק", "blocks"], ["eating", "אכילה", "bowl"],
+      ["home", "רעיונות לבית", "bulb"], ["consult", "מתי כדאי להתייעץ", "sign"],
     ];
+    const part = (ic, title, text) => `<h3>${icon(ic)}${title}</h3>${slot(text)}`;
 
-    const topicSection = (t) => `
-      <section class="topic-block ${t.cls}" id="sec-${t.id}">
-        <div class="topic-block-head"><span class="topic-icon">${icon(t.icon)}</span><h2>${t.short || t.name}</h2></div>
-        ${contentCard("", "eye", "מה אפשר לפגוש בתקופה הזאת?", `תיאור מקצועי של מיומנויות וטווחי התפתחות בתחום ${t.name}, בניסוח שאינו מציג את הגיל כתאריך יעד קשיח.`)}
-        <div class="two-col">
-          ${contentCard("", "home", "איך זה נראה ביום־יום?", "דוגמאות שמחברות את ההסבר למצבים שהורים מכירים.")}
-          ${contentCard("term", "tag", "מונח קטן, הסבר פשוט", "הסבר קצר למונח מקצועי שמופיע בעמוד.")}
+    const chapter = (t) => `
+      <section class="chapter ${t.cls}" id="sec-${t.id}" aria-labelledby="h-${t.id}">
+        <header class="chapter-head"><span class="topic-icon">${icon(t.icon)}</span><h2 id="h-${t.id}">${t.short || t.name}</h2></header>
+        <div class="chapter-part">${part("eye", "מה אפשר לפגוש בתקופה הזאת?", `תיאור מקצועי של מיומנויות וטווחי התפתחות בתחום ${t.name}, בניסוח שאינו מציג את הגיל כתאריך יעד קשיח.`)}</div>
+        <div class="chapter-row">
+          <div class="chapter-part">${part("home", "איך זה נראה ביום־יום?", "דוגמאות שמחברות את ההסבר למצבים שהורים מכירים.")}</div>
+          <div class="chapter-part term">${part("tag", "מונח קטן, הסבר פשוט", "הסבר קצר למונח מקצועי שמופיע בעמוד.")}</div>
         </div>
       </section>`;
 
+    const pagerLink = (a, dir) => a ? `
+      <a class="pager-${dir}" href="#/age/${a.id}" style="--i:${AGES.indexOf(a)}">
+        <small>${dir === "prev" ? "→ הגיל הקודם" : "הגיל הבא ←"}</small>
+        <span class="pager-row"><span class="pager-dot" aria-hidden="true"></span>${a.label}</span>
+      </a>` : "<span></span>";
+
     return `
-    <section class="page-head">
+    <section class="page-head age-head">
       <div class="container">
         <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/age">ליווי לפי גיל</a><span class="sep" aria-hidden="true">/</span><span>${age.label}</span></nav>
-        <h1>${age.label}: ${age.tag}</h1>
-        <p class="lead">כאן ריכזתי מידע על שפה, תקשורת ואכילה בתקופה הזאת, לצד רעיונות להתבוננות ולזמן משותף בבית.</p>
-        <p class="mb-0">אפשר לקרוא ברצף או לבחור את הנושא שמעסיק אתכם עכשיו.</p>
+        <h1><span class="h1-age">${age.label}:</span> <span class="h1-tag">${age.tag}</span></h1>
+        <div class="age-head-foot">
+          <div>
+            <p class="lead">כאן ריכזתי מידע על שפה, תקשורת ואכילה בתקופה הזאת, לצד רעיונות להתבוננות ולזמן משותף בבית.</p>
+            <p class="mb-0">אפשר לקרוא ברצף או לבחור את הנושא שמעסיק אתכם עכשיו.</p>
+          </div>
+          <nav class="age-strip" aria-label="מעבר בין שלבי הגיל">
+            <ol>${AGES.map((a, i) => `<li style="--i:${i}"><a href="#/age/${a.id}" title="${a.label}" ${a.id === age.id ? 'aria-current="page"' : ""}><span class="sr-only">${a.label}</span><span class="as-dot" aria-hidden="true"></span></a></li>`).join("")}</ol>
+            <p class="as-label">שלב ${idx + 1} מתוך ${AGES.length}</p>
+          </nav>
+        </div>
       </div>
     </section>
 
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container age-layout">
         <aside class="toc" aria-label="ניווט בתוך העמוד">
           <p class="toc-title">בעמוד הזה</p>
-          <ul>${nav.map(([id, label]) => `<li><button type="button" data-scroll="sec-${id}">${label}</button></li>`).join("")}</ul>
+          <ul>${nav.map(([id, label, ic]) => `<li><button type="button" data-scroll="sec-${id}">${icon(ic)}<span>${label}</span></button></li>`).join("")}</ul>
           <div class="age-switch">
             <label for="age-switch">מעבר לגיל אחר</label>
-            <select id="age-switch" class="field-select" style="width:100%;font:inherit;padding:8px 10px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)">
+            <select id="age-switch">
               ${AGES.map((a) => `<option value="${a.id}" ${a.id === age.id ? "selected" : ""}>${a.label}</option>`).join("")}
             </select>
           </div>
         </aside>
 
-        <div>
-          ${TOPICS.map(topicSection).join("")}
+        <div class="age-content">
+          ${TOPICS.map(chapter).join("")}
 
-          <section class="topic-block" id="sec-home">
-            <div class="topic-block-head"><span class="topic-icon" style="background:var(--sage-50)">${icon("bulb")}</span><h2>רעיונות לבית</h2></div>
-            ${contentCard("idea", "heart", "רעיון לזמן משותף", "פעילות אחת ברורה, עם הסבר איך להתאים אותה לתגובה ולעניין של הילד.")}
-            ${contentCard("", "flask", "מה עומד מאחורי ההסבר?", "תמצית מקצועית וקישור למקורות שעליהם מבוסס התוכן.")}
+          <section class="chapter t-home" id="sec-home" aria-labelledby="h-home">
+            <header class="chapter-head"><span class="topic-icon">${icon("bulb")}</span><h2 id="h-home">רעיונות לבית</h2></header>
+            <div class="chapter-row">
+              <div class="chapter-part idea">${part("heart", "רעיון לזמן משותף", "פעילות אחת ברורה, עם הסבר איך להתאים אותה לתגובה ולעניין של הילד.")}</div>
+              <div class="chapter-part">${part("flask", "מה עומד מאחורי ההסבר?", "תמצית מקצועית וקישור למקורות שעליהם מבוסס התוכן.")}</div>
+            </div>
           </section>
 
-          <section class="topic-block" id="sec-consult">
-            <div class="topic-block-head"><span class="topic-icon" style="background:var(--coral-50)">${icon("sign")}</span><h2>מתי כדאי לפנות להתייעצות?</h2></div>
-            ${contentCard("consult", "info", "מה כדאי לדעת בגיל הזה", "מידע ייעודי לנושא ולגיל, שנבדק מקצועית לפני פרסום.")}
+          <section class="signpost" id="sec-consult" aria-labelledby="h-consult">
+            <div class="signpost-head"><span class="topic-icon">${icon("sign")}</span><h2 id="h-consult">מתי כדאי לפנות להתייעצות?</h2></div>
+            <div class="signpost-body">${part("info", "מה כדאי לדעת בגיל הזה", "מידע ייעודי לנושא ולגיל, שנבדק מקצועית לפני פרסום.")}</div>
           </section>
 
-          <div class="band" style="margin-bottom:28px">
-            <span class="band-deco"></span>
+          <div class="band">
             <div>
-              <h2 style="font-size:1.6rem">רוצים לראות הדגמה?</h2>
+              <h2>רוצים לראות הדגמה?</h2>
               <p>בספריית ההדרכות מחכים לכם סרטונים ודפי עזר בנושא הזה.</p>
-              <a class="btn btn-light" href="#/library?age=${age.id}">להדרכות בנושא</a>
+              <a class="btn btn-light" href="#/library?age=${age.id}">להדרכות בנושא<span class="arr">${icon("arrow")}</span></a>
             </div>
             <div class="media-stack" aria-hidden="true">
               <div class="media-pill">${icon("video")}סרטוני הדגמה</div>
@@ -405,14 +443,14 @@
             </div>
           </div>
 
-          <div class="contact-cta">
-            <h2 style="font-size:1.5rem">יש משהו שאתם רואים אצל הילד שלכם ורוצים להבין טוב יותר?</h2>
-            <div class="actions" style="justify-content:center"><a class="btn btn-coral" href="#/consult?age=${age.id}">לשאלה אישית</a></div>
+          <div class="ask-strip">
+            <h2>יש משהו שאתם רואים אצל הילד שלכם ורוצים להבין טוב יותר?</h2>
+            <a class="btn btn-accent" href="#/consult?age=${age.id}">לשאלה אישית</a>
           </div>
 
           <nav class="age-pager" aria-label="מעבר בין גילאים">
-            ${prev ? `<a href="#/age/${prev.id}"><small>→ הגיל הקודם</small>${prev.label}</a>` : "<span></span>"}
-            ${next ? `<a class="next" href="#/age/${next.id}"><small>הגיל הבא ←</small>${next.label}</a>` : ""}
+            ${pagerLink(prev, "prev")}
+            ${pagerLink(next, "next")}
           </nav>
         </div>
       </div>
@@ -422,16 +460,31 @@
   function viewTopics() {
     return `
     <section class="page-head">
-      <div class="container">
-        <span class="eyebrow">לפי נושא</span>
-        <h1>אפשר להתחיל גם מהשאלה שלכם</h1>
-        <p class="lead">בחרו את התחום שמעסיק אתכם, ומשם את הגיל המתאים.</p>
+      <div class="container ph-grid">
+        <div>
+          <span class="eyebrow">לפי נושא</span>
+          <h1>אפשר להתחיל גם מהשאלה שלכם</h1>
+          <p class="lead mb-0">בחרו את התחום שמעסיק אתכם, ומשם את הגיל המתאים.</p>
+        </div>
+        ${headMark("chat")}
       </div>
     </section>
-    <section class="section-sm" style="padding-top:8px">
-      <div class="container">
-        ${topicCards("h2")}
-        <p class="note" style="margin-top:22px">מעדיפים להתחיל מהגיל? <a href="#/age">לבחירה לפי גיל</a></p>
+    <section class="section-sm pt-0">
+      <div class="container topic-rows">
+        ${TOPICS.map((t) => `
+        <article class="topic-row ${t.cls} reveal">
+          <div class="tr-main">
+            <span class="topic-icon">${icon(t.icon)}</span>
+            <h2>${t.name}</h2>
+            <p>${t.desc}</p>
+            <a class="btn ${t.id === "language" ? "btn-paper" : "btn-ink"}" href="#/topic/${t.id}">${t.cta}<span class="arr">${icon("arrow")}</span></a>
+          </div>
+          <div class="tr-ages">
+            <p class="tr-label">לפי גיל</p>
+            <ul>${AGES.map((a) => `<li><a href="#/age/${a.id}/${t.id}">${a.label}</a></li>`).join("")}</ul>
+          </div>
+        </article>`).join("")}
+        <p class="note">מעדיפים להתחיל מהגיל? <a href="#/age">לבחירה לפי גיל</a></p>
       </div>
     </section>
     ${contactCta("יש שאלה שלא מצאתם לה מקום?", "אפשר לתאר אותה בקצרה ולברר איזה מענה עשוי להתאים.", "לפנייה ללירון")}`;
@@ -440,27 +493,37 @@
   function viewTopic(topicId) {
     const t = topicById(topicId);
     if (!t) return viewNotFound();
+    const items = LIBRARY.filter((x) => x.topic === t.id);
     return `
     <section class="page-head">
       <div class="container">
         <nav class="breadcrumb" aria-label="מיקום באתר"><a href="#/topics">לפי נושא</a><span class="sep" aria-hidden="true">/</span><span>${t.name}</span></nav>
         <div class="topic-hero ${t.cls}">
-          <span class="topic-icon">${icon(t.icon)}</span>
-          <h1>${t.name}</h1>
-          <p class="lead mb-0">${t.desc}</p>
+          <div>
+            <h1>${t.name}</h1>
+            <p class="lead mb-0">${t.desc}</p>
+          </div>
+          <span class="topic-hero-mark" aria-hidden="true">${icon(t.icon)}</span>
         </div>
       </div>
     </section>
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container">
-        <div class="section-head"><h2>באיזה גיל הילד או הילדה?</h2><p>בחרו גיל כדי להגיע ישר לחלק על ${t.short || t.name} באותו שלב.</p></div>
-        ${ageCards(t.id)}
+        <div class="section-head"><h2>באיזה גיל הילד או הילדה?</h2><p class="mb-0">בחרו גיל כדי להגיע ישר לחלק על ${t.short || t.name} באותו שלב.</p></div>
+        ${ageList(t.id)}
         <p class="note age-disclaimer">החלוקה לגילאים עוזרת להתמצא בתוכן. היא אינה מבחן או קביעה לגבי ההתפתחות של ילדכם.</p>
-        <div class="actions" style="margin-top:24px">
-          <a class="btn btn-outline" href="#/library?topic=${t.id}">להדרכות בנושא ${t.short || t.name}</a>
-        </div>
       </div>
     </section>
+    ${items.length ? `
+    <section class="section-sm">
+      <div class="container">
+        <div class="row-head">
+          <h2>הדרכות בנושא ${t.short || t.name}</h2>
+          <a class="link-arrow" href="#/library?topic=${t.id}">לספריית ההדרכות${icon("arrow")}</a>
+        </div>
+        <div class="lib-grid">${items.map(libCard).join("")}</div>
+      </div>
+    </section>` : ""}
     ${contactCta("יש משהו שאתם רואים אצל הילד שלכם ורוצים להבין טוב יותר?", "", "לשאלה אישית")}`;
   }
 
@@ -486,8 +549,8 @@
           <h2>איך אני רואה את התפקיד שלי?</h2>
         </div>
         <div>
-          <div class="quote"><p>להקשיב למה שאתם מביאים, להסביר את השיקולים המקצועיים ולבנות יחד דרך שאפשר לשלב בחיי המשפחה.</p></div>
-          <p>אתם מכירים את הילד שלכם מתוך היום־יום. המפגש עם הידע המקצועי מאפשר להתבונן יחד ולבחור במה כדאי להתמקד.</p>
+          <blockquote class="quote"><p>להקשיב למה שאתם מביאים, להסביר את השיקולים המקצועיים ולבנות יחד דרך שאפשר לשלב בחיי המשפחה.</p></blockquote>
+          <p class="mb-0">אתם מכירים את הילד שלכם מתוך היום־יום. המפגש עם הידע המקצועי מאפשר להתבונן יחד ולבחור במה כדאי להתמקד.</p>
         </div>
       </div>
     </section>
@@ -495,6 +558,10 @@
     <section class="section">
       <div class="container">
         <div class="section-head"><span class="eyebrow">רקע מקצועי</span><h2>הכשרה וניסיון</h2></div>
+        <div class="cred-grid" aria-hidden="true">
+          ${[["sign", "תארים ורישוי"], ["guide", "הכשרות"], ["heart", "ניסיון"]].map(([ic, l]) => `
+            <div class="cred"><span class="cred-ic">${icon(ic)}</span><p class="cred-label">${l}</p><span class="sk"></span><span class="sk short"></span></div>`).join("")}
+        </div>
         ${slot("כאן יופיעו התארים, הרישוי, ההכשרות והניסיון הרלוונטיים — לפי פרטים מאומתים.")}
       </div>
     </section>
@@ -506,26 +573,29 @@
     const preAge = params.get("age") || "";
     return `
     <section class="page-head">
-      <div class="container">
-        <span class="eyebrow">ייעוץ אישי</span>
-        <h1>מקום לשאלה שלכם</h1>
-        <p class="lead">כשיש שאלה על שפה, תקשורת או אכילה, לא תמיד ברור מאיפה מתחילים.</p>
-        <p class="mb-0" style="max-width:720px">אפשר לפנות גם כשהשאלה עדיין לא מסודרת. תארו בקצרה מה אתם רואים ומה הייתם רוצים להבין, ונברר מהו הצעד המתאים להמשך.</p>
+      <div class="container ph-grid">
+        <div>
+          <span class="eyebrow">ייעוץ אישי</span>
+          <h1>מקום לשאלה שלכם</h1>
+          <p class="lead">כשיש שאלה על שפה, תקשורת או אכילה, לא תמיד ברור מאיפה מתחילים.</p>
+          <p class="mb-0 measure">אפשר לפנות גם כשהשאלה עדיין לא מסודרת. תארו בקצרה מה אתם רואים ומה הייתם רוצים להבין, ונברר מהו הצעד המתאים להמשך.</p>
+        </div>
+        ${headMark("chat", "green")}
       </div>
     </section>
 
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container">
         <h2>איך מתחילים?</h2>
-        <div class="steps">
-          <div class="step"><h3>משאירים פנייה קצרה</h3><p>שם, פרטי קשר, גיל הילד או הילדה וכמה מילים על סיבת הפנייה.</p></div>
-          <div class="step"><h3>מבררים מה נדרש</h3><p>נבדוק אם הפנייה מתאימה לתחומי השירות שלי ואיזה סוג של מענה אפשר להציע.</p></div>
-          <div class="step"><h3>מקבלים פרטים לפני קביעת המפגש</h3><p>אופי המפגש, המיקום או האפשרות המקוונת, משך ועלות יימסרו מראש.</p></div>
-        </div>
+        <ol class="steps">
+          <li class="step"><h3>משאירים פנייה קצרה</h3><p>שם, פרטי קשר, גיל הילד או הילדה וכמה מילים על סיבת הפנייה.</p></li>
+          <li class="step"><h3>מבררים מה נדרש</h3><p>נבדוק אם הפנייה מתאימה לתחומי השירות שלי ואיזה סוג של מענה אפשר להציע.</p></li>
+          <li class="step"><h3>מקבלים פרטים לפני קביעת המפגש</h3><p>אופי המפגש, המיקום או האפשרות המקוונת, משך ועלות יימסרו מראש.</p></li>
+        </ol>
       </div>
     </section>
 
-    <section class="section" id="contact-form">
+    <section class="section form-section" id="contact-form">
       <div class="container form-wrap">
         <div class="form-card" id="form-card">
           <h2>ספרו לי מה מעסיק אתכם</h2>
@@ -571,24 +641,27 @@
               <p class="hint">מספיק תיאור קצר. בשלב הזה אין צורך לצרף מסמכים רפואיים.</p>
             </div>
             <div class="form-foot">
-              <button class="btn btn-primary" type="submit">שליחת הפנייה</button>
-              <p class="error" id="send-error" role="alert" style="display:none;color:#B23B2A;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
+              <button class="btn btn-primary btn-lg" type="submit">שליחת הפנייה</button>
+              <p class="error" id="send-error" role="alert" style="display:none;margin:0">משהו השתבש בשליחה. אפשר לנסות שוב או לכתוב בוואטסאפ.</p>
             </div>
             <p class="privacy-note">הפרטים ישמשו רק לחזרה אליכם בעניין הפנייה. <a href="#/legal/privacy">מדיניות פרטיות</a></p>
           </form>
         </div>
 
-        <aside class="side-card">
-          <h3>מעדיפים לפנות בוואטסאפ?</h3>
-          <p>אפשר לכתוב כמה מילים, ואחזור אליכם.</p>
-          <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${WA_ICON}כתבו לי בוואטסאפ</a>
-          <hr style="border:0;border-top:1px solid var(--line);margin:24px 0">
-          <h3>לפני שפונים</h3>
-          <ul class="check-list" style="margin:0">
-            <li>אין צורך לדעת מראש איזה שירות לבקש.</li>
-            <li>אפשר לפנות גם בלי לדעת אם צריך אבחון.</li>
-            <li>פרטי המפגש והעלות יימסרו מראש.</li>
-          </ul>
+        <aside class="side-stack">
+          <div class="side-card wa-card">
+            <h3>מעדיפים לפנות בוואטסאפ?</h3>
+            <p>אפשר לכתוב כמה מילים, ואחזור אליכם.</p>
+            <a class="btn btn-wa" href="${waLink()}" target="_blank" rel="noopener">${WA_ICON}כתבו לי בוואטסאפ</a>
+          </div>
+          <div class="side-card">
+            <h3>לפני שפונים</h3>
+            <ul class="check-list mb-0">
+              <li>אין צורך לדעת מראש איזה שירות לבקש.</li>
+              <li>אפשר לפנות גם בלי לדעת אם צריך אבחון.</li>
+              <li>פרטי המפגש והעלות יימסרו מראש.</li>
+            </ul>
+          </div>
         </aside>
       </div>
     </section>`;
@@ -599,18 +672,19 @@
     const a = ageById(item.age);
     const saved = isSaved(item.id);
     return `<article class="lib-card ${t.cls}">
-      <button class="lib-thumb" type="button" data-open="${item.id}" style="border:0;cursor:pointer;width:100%" aria-label="פתיחת ${item.title}">
+      <button class="lib-thumb" type="button" data-open="${item.id}" aria-label="פתיחת ${item.title}">
+        <span class="thumb-art" aria-hidden="true">${icon(t.icon)}</span>
         <span class="play">${PLAY}</span>
         <span class="dur">${item.dur} דק׳</span>
         <span class="sample">דוגמה</span>
       </button>
       <div class="lib-body">
         <h3>${item.title}</h3>
-        <div class="lib-meta">
-          <span><b>למי:</b> ${a.label} · ${t.short || t.name}</span>
-          <span><b>כולל:</b> ${item.includes.join(" + ")}</span>
-          <span><b>משך:</b> ${item.dur} דקות</span>
-        </div>
+        <dl class="lib-meta">
+          <div><dt>למי:</dt><dd>${a.label} · ${t.short || t.name}</dd></div>
+          <div><dt>כולל:</dt><dd>${item.includes.join(" + ")}</dd></div>
+          <div><dt>משך:</dt><dd>${item.dur} דקות</dd></div>
+        </dl>
         <div class="lib-foot">
           <span class="badge ${item.open ? "badge-open" : "badge-sub"}">${item.open ? "פתוח לצפייה" : "כלול במנוי"}</span>
           <button class="save-btn" type="button" data-save="${item.id}" aria-pressed="${saved}" aria-label="${saved ? "הסרה מהתוכן השמור" : "שמירה לצפייה מאוחרת"}"><span class="i-off">${icon("bookmark")}</span><span class="i-on">${icon("bookmarkFill")}</span></button>
@@ -624,14 +698,18 @@
     const fTopic = params.get("topic") || "";
     return `
     <section class="page-head">
-      <div class="container">
-        <span class="eyebrow">ספריית ההדרכות</span>
-        <h1>להבין, לראות ולנסות בבית</h1>
-        <p class="lead">סרטוני הדגמה, מדריכים ודפי עזר בנושאי שפה, תקשורת ואכילה — במקום אחד, עם אפשרות לבחור לפי גיל ולפי נושא.</p>
+      <div class="container ph-grid">
+        <div>
+          <span class="eyebrow">ספריית ההדרכות</span>
+          <h1>להבין, לראות ולנסות בבית</h1>
+          <p class="lead">סרטוני הדגמה, מדריכים ודפי עזר בנושאי שפה, תקשורת ואכילה — במקום אחד, עם אפשרות לבחור לפי גיל ולפי נושא.</p>
+          <div class="actions"><button class="btn btn-primary" type="button" data-open="l4">${icon("playFill")}לצפייה בהדרכה לדוגמה</button></div>
+        </div>
+        ${headMark("book")}
       </div>
     </section>
 
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container">
         <h2>מה תמצאו בספרייה?</h2>
         <div class="lib-types">
@@ -639,7 +717,6 @@
           <div class="lib-type t-play"><span class="topic-icon">${icon("guide")}</span><h3>מדריכים ממוקדים</h3><p>תוכן שעוזר להבין נושא אחד לעומק ולחבר אותו לחיי היום־יום.</p></div>
           <div class="lib-type t-eating"><span class="topic-icon">${icon("sheet")}</span><h3>דפי עזר</h3><p>תזכורות ורעיונות שאפשר לחזור אליהם בלי לחפש מחדש בתוך הסרטון.</p></div>
         </div>
-        <div style="margin-top:22px"><button class="btn btn-outline" type="button" data-open="l4">לצפייה בהדרכה לדוגמה</button></div>
       </div>
     </section>
 
@@ -647,26 +724,31 @@
       <div class="container">
         <h2>בחרו את התוכן שמתאים לכם עכשיו</h2>
         <div class="filters" role="search">
-          <div>
-            <label for="flt-age">סינון לפי גיל</label>
-            <select id="flt-age"><option value="">כל הגילאים</option>${AGES.map((a) => `<option value="${a.id}" ${a.id === fAge ? "selected" : ""}>${a.label}</option>`).join("")}</select>
-          </div>
-          <div>
-            <label for="flt-topic">סינון לפי נושא</label>
-            <select id="flt-topic"><option value="">כל הנושאים</option>${TOPICS.map((t) => `<option value="${t.id}" ${t.id === fTopic ? "selected" : ""}>${t.name}</option>`).join("")}</select>
-          </div>
-          <div>
-            <label for="flt-q">חיפוש בספרייה</label>
-            <div class="search-wrap">${icon("search")}<input id="flt-q" type="search" placeholder="למשל: ספר, ארוחה, משחק"></div>
+          <fieldset class="flt-topics">
+            <legend>סינון לפי נושא</legend>
+            <div class="chips">
+              ${[{ id: "", name: "הכול" }, ...TOPICS].map((t) => `<label class="chip"><input type="radio" name="flt-topic" value="${t.id}" ${t.id === fTopic ? "checked" : ""}><span>${t.icon ? icon(t.icon) : ""}${t.short || t.name}</span></label>`).join("")}
+            </div>
+          </fieldset>
+          <div class="flt-row">
+            <div>
+              <label for="flt-age">סינון לפי גיל</label>
+              <select id="flt-age"><option value="">כל הגילאים</option>${AGES.map((a) => `<option value="${a.id}" ${a.id === fAge ? "selected" : ""}>${a.label}</option>`).join("")}</select>
+            </div>
+            <div>
+              <label for="flt-q">חיפוש בספרייה</label>
+              <div class="search-wrap">${icon("search")}<input id="flt-q" type="search" placeholder="למשל: ספר, ארוחה, משחק"></div>
+            </div>
           </div>
         </div>
         <div class="result-meta"><span id="lib-count" aria-live="polite"></span><span>הפריטים כאן הם דוגמאות למבנה הספרייה</span></div>
         <div class="lib-grid" id="lib-grid"></div>
 
         <div class="join-box" id="join">
+          <span class="join-ic" aria-hidden="true">${icon("book")}</span>
           <div>
-            <p style="font-weight:600;font-size:1.1rem;margin-bottom:6px">הצטרפות לספרייה</p>
-            <p class="note">פרטי הגישה, המחיר ותנאי המנוי מופיעים כאן לפני ההצטרפות.</p>
+            <p class="join-title">הצטרפות לספרייה</p>
+            <p class="note mb-0">פרטי הגישה, המחיר ותנאי המנוי מופיעים כאן לפני ההצטרפות.</p>
           </div>
           <button class="btn btn-primary" type="button" data-join>לפרטי ההצטרפות</button>
         </div>
@@ -680,7 +762,8 @@
     const grid = document.getElementById("lib-grid");
     if (!grid) return;
     const age = document.getElementById("flt-age").value;
-    const topic = document.getElementById("flt-topic").value;
+    const tEl = document.querySelector('input[name="flt-topic"]:checked');
+    const topic = tEl ? tEl.value : "";
     const q = document.getElementById("flt-q").value.trim();
     const items = LIBRARY.filter((it) => {
       if (age && it.age !== age) return false;
@@ -699,40 +782,47 @@
 
   function viewAccount() {
     const myAge = store.get("age", "");
+    const recent = LIBRARY.find((x) => x.id === store.get("recent", ""));
     return `
     <section class="page-head">
-      <div class="container">
-        <span class="eyebrow">האזור האישי</span>
-        <h1>טוב שחזרתם</h1>
-        <p class="lead mb-0">מה תרצו לפתוח היום?</p>
+      <div class="container ph-grid">
+        <div>
+          <span class="eyebrow">האזור האישי</span>
+          <h1>טוב שחזרתם</h1>
+          <p class="lead mb-0">מה תרצו לפתוח היום?</p>
+        </div>
+        ${headMark("smiley")}
       </div>
     </section>
-    <section class="section-sm" style="padding-top:8px">
+    <section class="section-sm pt-0">
       <div class="container">
         <div class="dash-grid">
-          <button class="dash-tile t-language" type="button" data-resume><span class="topic-icon">${icon("resume")}</span><strong>המשך צפייה</strong></button>
-          <button class="dash-tile t-play" type="button" data-scroll="saved-panel"><span class="topic-icon">${icon("bookmark")}</span><strong>התוכן ששמרתי</strong></button>
-          <a class="dash-tile t-eating" href="${myAge ? "#/age/" + myAge : "#/age"}"><span class="topic-icon">${icon("calendar")}</span><strong>לפי גיל</strong></a>
-          <a class="dash-tile t-language" href="#/topics"><span class="topic-icon">${icon("blocks")}</span><strong>לפי נושא</strong></a>
-          <button class="dash-tile t-play" type="button" data-scroll="sheets-panel"><span class="topic-icon">${icon("sheet")}</span><strong>דפי העזר שלי</strong></button>
+          <button class="dash-tile dash-main" type="button" data-resume>
+            <span class="topic-icon">${icon("resume")}</span>
+            <span><strong>המשך צפייה</strong><small>${recent ? recent.title : "עוד לא התחלתם לצפות בהדרכה"}</small></span>
+          </button>
+          <button class="dash-tile" type="button" data-scroll="saved-panel"><span class="topic-icon">${icon("bookmark")}</span><strong>התוכן ששמרתי</strong></button>
+          <a class="dash-tile" href="${myAge ? "#/age/" + myAge : "#/age"}"><span class="topic-icon">${icon("calendar")}</span><strong>לפי גיל</strong></a>
+          <a class="dash-tile" href="#/topics"><span class="topic-icon">${icon("blocks")}</span><strong>לפי נושא</strong></a>
+          <button class="dash-tile" type="button" data-scroll="sheets-panel"><span class="topic-icon">${icon("sheet")}</span><strong>דפי העזר שלי</strong></button>
         </div>
 
         <div class="account-cols">
-          <div style="display:grid;gap:24px">
-            <div class="panel" id="saved-panel" style="scroll-margin-top:100px">
+          <div class="account-main">
+            <div class="panel" id="saved-panel">
               <h2>התוכן ששמרתי</h2>
               <div id="saved-list"></div>
             </div>
-            <div class="panel" id="sheets-panel" style="scroll-margin-top:100px">
+            <div class="panel" id="sheets-panel">
               <h2>דפי העזר שלי</h2>
               <div id="sheets-list"></div>
             </div>
           </div>
-          <aside class="panel">
+          <aside class="panel panel-age">
             <h2>קבוצת הגיל שלי</h2>
             <div class="field" style="margin-bottom:10px">
               <label for="my-age" class="sr-only">קבוצת הגיל</label>
-              <select id="my-age" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)">
+              <select id="my-age">
                 <option value="">בחרו קבוצת גיל</option>
                 ${AGES.map((a) => `<option value="${a.id}" ${a.id === myAge ? "selected" : ""}>${a.label}</option>`).join("")}
               </select>
@@ -748,8 +838,8 @@
   function renderAccountLists() {
     const saved = getSaved().map((id) => LIBRARY.find((x) => x.id === id)).filter(Boolean);
     const emptyHtml = `<div class="empty">${icon("bookmark")}<p>עוד לא שמרתם הדרכות. לחצו על סימן השמירה ליד תוכן שתרצו לחזור אליו.</p><a class="btn btn-primary btn-sm" href="#/library">למציאת הדרכה</a></div>`;
-    const row = (it) => `<div class="saved-item">
-      <span class="topic-icon ${topicById(it.topic).cls}" style="width:40px;height:40px;margin:0;border-radius:12px">${icon(topicById(it.topic).icon)}</span>
+    const row = (it) => `<div class="saved-item ${topicById(it.topic).cls}">
+      <span class="topic-icon">${icon(topicById(it.topic).icon)}</span>
       <div class="grow"><strong>${it.title}</strong><small>${ageById(it.age).label} · ${it.includes.join(" + ")}</small></div>
       <button class="btn btn-ghost btn-sm" type="button" data-open="${it.id}">פתיחה</button>
     </div>`;
@@ -764,8 +854,16 @@
 
   function viewFaq() {
     return `
-    <section class="page-head"><div class="container"><span class="eyebrow">שאלות נפוצות</span><h1>שאלות שחוזרות על עצמן</h1></div></section>
-    <section class="section-sm" style="padding-top:8px"><div class="container">${faqBlock()}</div></section>
+    <section class="page-head faq-page">
+      <div class="container faq-layout">
+        <div class="faq-side">
+          <span class="eyebrow">שאלות נפוצות</span>
+          <h1>שאלות שחוזרות על עצמן</h1>
+          ${headMark("chat", "green")}
+        </div>
+        ${faqBlock()}
+      </div>
+    </section>
     ${contactCta("לא מצאתם תשובה?", "אפשר לכתוב לי ולברר.", "לפנייה ללירון")}`;
   }
 
@@ -778,16 +876,26 @@
     const title = LEGAL[id];
     if (!title) return viewNotFound();
     return `
-    <section class="page-head"><div class="container prose">
+    <section class="page-head legal"><div class="container"><div class="prose">
+      <nav class="legal-tabs" aria-label="מסמכים">
+        ${Object.entries(LEGAL).map(([k, v]) => `<a href="#/legal/${k}" ${k === id ? 'aria-current="page"' : ""}>${v}</a>`).join("")}
+      </nav>
       <h1>${title}</h1>
       ${slot("הנוסח המלא יתווסף כאן לאחר בדיקה משפטית.")}
-    </div></section>`;
+    </div></div></section>`;
   }
 
   function viewNotFound() {
-    return `<section class="page-head"><div class="container">
-      <h1>העמוד לא נמצא</h1><p class="lead">ייתכן שהקישור השתנה.</p>
-      <a class="btn btn-primary" href="#/">לעמוד הבית</a>
+    return `<section class="page-head not-found"><div class="container ph-grid">
+      <div>
+        <h1>העמוד לא נמצא</h1><p class="lead">ייתכן שהקישור השתנה.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#/">לעמוד הבית</a>
+          <a class="btn btn-ghost" href="#/age">לפי גיל</a>
+          <a class="btn btn-ghost" href="#/topics">לפי נושא</a>
+        </div>
+      </div>
+      ${headMark("search")}
     </div></section>`;
   }
 
@@ -958,6 +1066,23 @@
     window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
   }
 
+  /* תוכן העניינים בעמוד גיל מסמן את המקטע שקוראים עכשיו */
+  let tocSpy = null;
+  function watchToc() {
+    if (tocSpy) { tocSpy.disconnect(); tocSpy = null; }
+    const btns = [...document.querySelectorAll(".toc button[data-scroll]")];
+    if (!btns.length || !("IntersectionObserver" in window)) return;
+    const setActive = (id) => btns.forEach((b) => {
+      const on = b.dataset.scroll === id;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
+    tocSpy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) setActive(en.target.id); });
+    }, { rootMargin: "-35% 0px -60% 0px" });
+    btns.forEach((b) => { const s = document.getElementById(b.dataset.scroll); if (s) tocSpy.observe(s); });
+  }
+
   function route() {
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, query] = raw.split("?");
@@ -999,7 +1124,9 @@
 
     // אתחול לפי עמוד
     if (p0 === "library") {
-      ["flt-age", "flt-topic"].forEach((id) => document.getElementById(id).addEventListener("change", renderLibraryGrid));
+      document.getElementById("flt-age").addEventListener("change", renderLibraryGrid);
+      document.querySelectorAll('input[name="flt-topic"]').forEach((r) => r.addEventListener("change", renderLibraryGrid));
+      if (!document.querySelector('input[name="flt-topic"]:checked')) document.querySelector('input[name="flt-topic"]').checked = true;
       document.getElementById("flt-q").addEventListener("input", renderLibraryGrid);
       renderLibraryGrid();
     }
@@ -1016,6 +1143,7 @@
       const sw = document.getElementById("age-switch");
       if (sw) sw.addEventListener("change", (e) => { location.hash = "#/age/" + e.target.value; });
     }
+    watchToc();
     if (p0 === "consult") bindForm();
 
     observeReveals();
