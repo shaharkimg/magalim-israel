@@ -420,6 +420,14 @@ def migrash_rings(num):
                     return _rings_from_feature(f)
             except Exception:  # noqa: BLE001
                 continue
+    r = get(XPLAN, {"f": "json"}, quiet=True)
+    if r is not None and r.status_code == 200:
+        try:
+            lyrs = [(l["id"], l["name"]) for l in r.json().get("layers", [])]
+            log("   Xplan MapServer layers:",
+                json.dumps(lyrs, ensure_ascii=False)[:1800])
+        except Exception:  # noqa: BLE001
+            pass
     log("   no lot polygon found for", want)
     return None
 
@@ -507,6 +515,13 @@ for spec in SPECS:
             tag, label = f"{gush}_{helka}", f"Gush {gush} / Helka {helka}"
             log(f"=== gush {gush} helka {helka} ===")
             rings = parcel_rings(gush, helka)
+        point_only = False
+        if not rings and spec.upper().startswith("M") and POINT_ITM:
+            px, py = [float(v) for v in POINT_ITM.split(",")[:2]]
+            rings = [[(px, py)]]
+            point_only = True
+            log("   no outline available - rendering the area around the "
+                "point instead")
         if not rings:
             continue
         signed = 0.0
@@ -517,12 +532,14 @@ for spec in SPECS:
                 x2, y2 = ring[i + 1]
                 s += x1 * y2 - x2 * y1
             signed += s / 2.0
-        area_m2 = abs(signed)
+        area_m2 = 0.0 if point_only else abs(signed)
         log(f"   area: {area_m2:.1f} m2 = {area_m2 / 1000:.3f} dunam")
 
         xs = [p[0] for r0 in rings for p in r0]
         ys = [p[1] for r0 in rings for p in r0]
-        minx, maxx, miny, maxy = min(xs) - PAD, max(xs) + PAD, min(ys) - PAD, max(ys) + PAD
+        extra = 120.0 if point_only else 0.0
+        minx, maxx = min(xs) - PAD - extra, max(xs) + PAD + extra
+        miny, maxy = min(ys) - PAD - extra, max(ys) + PAD + extra
         w, h = maxx - minx, maxy - miny
         if w > h:
             c = (miny + maxy) / 2
@@ -550,7 +567,7 @@ for spec in SPECS:
 
         def stamp(img, label, fill=False):
             d = ImageDraw.Draw(img, "RGBA")
-            for ring in rings:
+            for ring in ([] if point_only else rings):
                 pts = [to_px(x, y) for x, y in ring]
                 if fill:
                     d.polygon(pts, fill=(255, 215, 0, 35))
@@ -582,6 +599,8 @@ for spec in SPECS:
             log("no land-use overlay")
 
         try:
+            if point_only:
+                raise RuntimeError("no outline - skipping area breakdown")
             yeud_breakdown(rings, tag)
         except Exception:  # noqa: BLE001
             log("breakdown failed:", traceback.format_exc()[:900])
