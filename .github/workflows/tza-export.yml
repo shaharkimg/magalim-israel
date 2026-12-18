@@ -9,6 +9,14 @@ on:
         description: "gush/helka,gush/helka"
         required: false
         default: ""
+      migrash:
+        description: "plan lot id(s), comma separated - for unsettled land with no gush/helka"
+        required: false
+        default: ""
+      point_itm:
+        description: "optional ITM x,y used to locate the lot when the id filter misses"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -26,8 +34,10 @@ jobs:
       - run: python tools/tza_export.py
         continue-on-error: true
         env:
-          PARCELS: ${{ github.event.inputs.parcels != '' && github.event.inputs.parcels || '100805/3,100805/1' }}
+          PARCELS: ${{ github.event.inputs.parcels != '' && github.event.inputs.parcels || (github.event.inputs.migrash != '' && ' ' || '100805/3,100805/1') }}
           POINTS: ""
+          MIGRASH: ${{ github.event.inputs.migrash }}
+          POINT_ITM: ${{ github.event.inputs.point_itm }}
       - uses: actions/upload-artifact@v4
         with:
           name: tza

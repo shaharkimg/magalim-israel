@@ -27,6 +27,8 @@ from pyproj import Transformer
 OUT = "out"
 os.makedirs(OUT, exist_ok=True)
 PARCELS = os.environ.get("PARCELS", "2547/10,8561/13")
+MIGRASH = os.environ.get("MIGRASH", "")
+POINT_ITM = os.environ.get("POINT_ITM", "")
 PAD = float(os.environ.get("PAD_M", "260"))
 SIZE = 1500
 XPLAN = ("https://ags.iplan.gov.il/arcgisiplan/rest/services/"
@@ -238,7 +240,7 @@ def yeud_overlay(minx, miny, maxx, maxy, approved_only=True):
     return None
 
 
-def yeud_breakdown(rings, gush, helka):
+def yeud_breakdown(rings, tag):
     """How much of the parcel each land-use designation covers, by plan."""
     from shapely.geometry import Polygon, shape
     from shapely.ops import unary_union
@@ -287,7 +289,7 @@ def yeud_breakdown(rings, gush, helka):
             "pct_of_parcel": round(100 * v / parcel.area, 1)}
            for k, v in sorted(rows.items(), key=lambda kv: -kv[1])]
     log("   breakdown:", json.dumps(out, ensure_ascii=False)[:2500])
-    with open(os.path.join(OUT, f"breakdown_{gush}_{helka}.json"), "w",
+    with open(os.path.join(OUT, f"breakdown_{tag}.json"), "w",
               encoding="utf-8") as fh:
         json.dump({"parcel_m2": round(parcel.area, 1), "rows": out}, fh,
                   ensure_ascii=False, indent=1)
@@ -308,6 +310,118 @@ def yeud_records(minx, miny, maxx, maxy):
         log("   yeud query body:", r.text[:300])
         return []
 
+
+
+LOTS_CANDIDATES = [
+    "opendata:retzefmigrashim", "opendata:RETZEFMIGRASHIM",
+    "opendata:retzef_migrashim", "opendata:plan_lots",
+]
+WFS = "https://www.govmap.gov.il/api/data/mapi/wfs"
+
+
+def wfs_typenames():
+    """Every feature type the GovMap WFS publishes (logged for discovery)."""
+    r = get(WFS, {"service": "WFS", "version": "2.0.0",
+                  "request": "GetCapabilities"}, quiet=True)
+    if r is None or r.status_code != 200:
+        log("   capabilities unavailable")
+        return []
+    names = sorted(set(re.findall(r"<Name>([^<:]+:[^<]+)</Name>", r.text)))
+    log(f"   WFS publishes {len(names)} types:", json.dumps(names[:120]))
+    return names
+
+
+def _lot_layers():
+    found = wfs_typenames()
+    hits = [n for n in found
+            if re.search(r"migrash|retzef|lot|tochnit|tabaot", n, re.I)]
+    log("   lot-layer candidates:", json.dumps(hits) or "none")
+    return hits or [n for n in LOTS_CANDIDATES if not found] or LOTS_CANDIDATES
+
+
+def _rings_from_feature(feat):
+    geom = feat["geometry"]
+    coords = geom["coordinates"]
+    rings = ([r0 for poly in coords for r0 in poly]
+             if geom["type"] == "MultiPolygon" else coords)
+    return [[(float(p[0]), float(p[1])) for p in ring] for ring in rings]
+
+
+def migrash_rings(num):
+    """Polygon of a plan lot (migrash) by its GovMap lot id.
+
+    Unsettled land (nbtm and much of the Negev) has no gush/helka, so the
+    only statutory outline is the tabaa lot. Tries an attribute filter on
+    each candidate layer, then falls back to a bbox around POINT_ITM and
+    matches the lot id among whatever the layer returns there.
+    """
+    want = str(num)
+    for layer in _lot_layers():
+        for field in ("mispar_migrash", "migrash_id", "lot_id", "objectid",
+                      "ms_migrash", "migrash"):
+            ogc = (f"<Filter><PropertyIsEqualTo><PropertyName>{field}"
+                   f"</PropertyName><Literal>{want}</Literal>"
+                   "</PropertyIsEqualTo></Filter>")
+            r = get(WFS, {"service": "WFS", "version": "2.0.0",
+                          "request": "GetFeature", "typeNames": layer,
+                          "outputFormat": "application/json",
+                          "srsName": "EPSG:2039", "count": "5",
+                          "filter": ogc}, quiet=True)
+            if r is None or r.status_code != 200:
+                continue
+            try:
+                feats = r.json().get("features") or []
+            except Exception:  # noqa: BLE001
+                continue
+            if feats:
+                log(f"   lot {want} found on {layer} via {field}")
+                log("   lot attributes:", json.dumps(
+                    feats[0].get("properties", {}), ensure_ascii=False)[:700])
+                return _rings_from_feature(feats[0])
+    if not POINT_ITM:
+        log("   lot", want, "not found by attribute and no POINT_ITM given")
+        return None
+    x, y = [float(v) for v in POINT_ITM.split(",")[:2]]
+    log(f"   falling back to bbox around ITM {x},{y}")
+    for layer in _lot_layers():
+        d = 40.0
+        r = get(WFS, {"service": "WFS", "version": "2.0.0",
+                      "request": "GetFeature", "typeNames": layer,
+                      "outputFormat": "application/json",
+                      "srsName": "EPSG:2039", "count": "60",
+                      "bbox": f"{x - d},{y - d},{x + d},{y + d},EPSG:2039"},
+                quiet=True)
+        if r is None or r.status_code != 200:
+            continue
+        try:
+            feats = r.json().get("features") or []
+        except Exception:  # noqa: BLE001
+            continue
+        if not feats:
+            continue
+        log(f"   {layer}: {len(feats)} feature(s) near point")
+        log("   sample attributes:", json.dumps(
+            feats[0].get("properties", {}), ensure_ascii=False)[:700])
+        from shapely.geometry import Point, shape
+        pt = Point(x, y)
+        for f in feats:
+            pr = {str(k).lower(): v for k, v in
+                  (f.get("properties") or {}).items()}
+            if want in {str(v) for v in pr.values()}:
+                log(f"   matched lot {want} on {layer}")
+                return _rings_from_feature(f)
+        for f in feats:
+            try:
+                if shape(f["geometry"]).buffer(0).contains(pt):
+                    log(f"   no id match; using the {layer} polygon "
+                        "containing the point")
+                    log("   its attributes:", json.dumps(
+                        f.get("properties", {}), ensure_ascii=False)[:700])
+                    return _rings_from_feature(f)
+            except Exception:  # noqa: BLE001
+                continue
+    log("   no lot polygon found for", want)
+    return None
 
 
 def resolve_point(spec):
@@ -370,6 +484,7 @@ def resolve_point(spec):
 
 
 SPECS = [p.strip() for p in PARCELS.split(",") if p.strip()]
+SPECS += ["M" + m.strip() for m in MIGRASH.split(",") if m.strip()]
 for _pt in [p.strip() for p in os.environ.get("POINTS", "").split(";") if p.strip()]:
     try:
         _res = resolve_point(_pt)
@@ -382,9 +497,16 @@ for _pt in [p.strip() for p in os.environ.get("POINTS", "").split(";") if p.stri
 
 for spec in SPECS:
     try:
-        gush, helka = [int(x) for x in re.split(r"[/\-]", spec)]
-        log(f"=== gush {gush} helka {helka} ===")
-        rings = parcel_rings(gush, helka)
+        if spec.upper().startswith("M"):
+            lot = spec[1:]
+            tag, label = f"m{lot}", f"Migrash {lot}"
+            log(f"=== migrash {lot} ===")
+            rings = migrash_rings(lot)
+        else:
+            gush, helka = [int(x) for x in re.split(r"[/\-]", spec)]
+            tag, label = f"{gush}_{helka}", f"Gush {gush} / Helka {helka}"
+            log(f"=== gush {gush} helka {helka} ===")
+            rings = parcel_rings(gush, helka)
         if not rings:
             continue
         signed = 0.0
@@ -411,9 +533,9 @@ for spec in SPECS:
         lon0, lat0 = to_wgs.transform(minx, miny)
         lon1, lat1 = to_wgs.transform(maxx, maxy)
 
-        with open(os.path.join(OUT, f"geo_{gush}_{helka}.json"), "w",
+        with open(os.path.join(OUT, f"geo_{tag}.json"), "w",
                   encoding="utf-8") as fh:
-            json.dump({"gush": gush, "helka": helka, "rings": rings,
+            json.dump({"id": tag, "rings": rings,
                        "bbox_itm": [minx, miny, maxx, maxy], "size_px": SIZE,
                        "area_m2": area_m2}, fh)
 
@@ -437,14 +559,14 @@ for spec in SPECS:
             d.text((34, 36), label, fill=(255, 255, 255, 255))
             return img
 
-        plain = stamp(base.copy(), f"Gush {gush} / Helka {helka}")
-        name = os.path.join(OUT, f"tza_{gush}_{helka}.png")
+        plain = stamp(base.copy(), label)
+        name = os.path.join(OUT, f"tza_{tag}.png")
         plain.save(name)
         log("wrote", name, os.path.getsize(name))
 
         ov_all = yeud_overlay(minx, miny, maxx, maxy, approved_only=False)
         if ov_all is not None:
-            ov_all.save(os.path.join(OUT, f"overlay_{gush}_{helka}.png"))
+            ov_all.save(os.path.join(OUT, f"overlay_{tag}.png"))
 
         ov = ov_all
         if ov is not None:
@@ -452,15 +574,15 @@ for spec in SPECS:
             comp = base.copy().convert("RGBA")
             comp.alpha_composite(ov)
             comp = stamp(comp.convert("RGB"),
-                         f"Gush {gush} / Helka {helka} - land use (mavat)")
-            name2 = os.path.join(OUT, f"tza_{gush}_{helka}_yeud.png")
+                         label + " - land use (mavat)")
+            name2 = os.path.join(OUT, f"tza_{tag}_yeud.png")
             comp.save(name2)
             log("wrote", name2, os.path.getsize(name2))
         else:
             log("no land-use overlay")
 
         try:
-            yeud_breakdown(rings, gush, helka)
+            yeud_breakdown(rings, tag)
         except Exception:  # noqa: BLE001
             log("breakdown failed:", traceback.format_exc()[:900])
 
@@ -479,7 +601,7 @@ for spec in SPECS:
                 if row not in seen:
                     seen.append(row)
             log("   distinct:", json.dumps(seen[:25], ensure_ascii=False))
-            with open(os.path.join(OUT, f"zoning_{gush}_{helka}.json"), "w",
+            with open(os.path.join(OUT, f"zoning_{tag}.json"), "w",
                       encoding="utf-8") as fh:
                 json.dump([f["attributes"] for f in recs], fh,
                           ensure_ascii=False, indent=1)
