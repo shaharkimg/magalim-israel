@@ -17,6 +17,10 @@ on:
         description: "optional ITM x,y used to locate the lot when the id filter misses"
         required: false
         default: ""
+      lots:
+        description: "tabaa lots as plan_number:num,num - e.g. 625-0998823:58A,58B"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -34,10 +38,11 @@ jobs:
       - run: python tools/tza_export.py
         continue-on-error: true
         env:
-          PARCELS: ${{ github.event.inputs.parcels != '' && github.event.inputs.parcels || (github.event.inputs.migrash != '' && ' ' || '100805/3,100805/1') }}
+          PARCELS: ${{ github.event.inputs.parcels != '' && github.event.inputs.parcels || ((github.event.inputs.migrash != '' || github.event.inputs.lots != '') && ' ' || '100805/3,100805/1') }}
           POINTS: ""
           MIGRASH: ${{ github.event.inputs.migrash }}
           POINT_ITM: ${{ github.event.inputs.point_itm }}
+          LOTS: ${{ github.event.inputs.lots }}
       - uses: actions/upload-artifact@v4
         with:
           name: tza

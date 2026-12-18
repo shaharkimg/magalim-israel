@@ -28,6 +28,7 @@ OUT = "out"
 os.makedirs(OUT, exist_ok=True)
 PARCELS = os.environ.get("PARCELS", "2547/10,8561/13")
 MIGRASH = os.environ.get("MIGRASH", "")
+LOTS = os.environ.get("LOTS", "")  # "plan_number:num,num"
 POINT_ITM = os.environ.get("POINT_ITM", "")
 PAD = float(os.environ.get("PAD_M", "260"))
 SIZE = 1500
@@ -432,6 +433,41 @@ def migrash_rings(num):
     return None
 
 
+def lot_rings_xplan(plan, nums):
+    """Outline of named tabaa lots straight from the national Xplan service.
+
+    Unsettled land has no cadastral parcel, but the mavat land-use layer
+    carries each lot under `num`, so a nahala shows up as e.g. 58A + 58B.
+    """
+    quoted = ",".join("'" + n.strip() + "'" for n in nums if n.strip())
+    where = f"pl_number='{plan}' AND num IN ({quoted})"
+    r = get(f"{XPLAN}/{YEUD_LAYER}/query",
+            {"where": where, "outFields": "num,mavat_name,shape_area,pl_name",
+             "returnGeometry": "true", "outSR": "2039", "f": "json"})
+    if r is None or r.status_code != 200:
+        log("   lot query failed")
+        return None
+    try:
+        feats = r.json().get("features") or []
+    except Exception:  # noqa: BLE001
+        return None
+    if not feats:
+        log("   no lots matched", where)
+        return None
+    rings, total = [], 0.0
+    for f in feats:
+        a = f.get("attributes", {})
+        area = a.get("shape_area") or 0
+        total += area
+        log(f"   lot {a.get('num')}: {a.get('mavat_name')} "
+            f"{area:.1f} m2 = {area / 1000:.3f} dunam")
+        for ring in f.get("geometry", {}).get("rings", []):
+            rings.append([(float(p[0]), float(p[1])) for p in ring])
+    log(f"   {len(feats)} lot(s), total {total:.1f} m2 = "
+        f"{total / 1000:.3f} dunam")
+    return rings or None
+
+
 def resolve_point(spec):
     """POINTS entry "a,b" -> "gush/helka" for the parcel containing that point.
 
@@ -493,6 +529,8 @@ def resolve_point(spec):
 
 SPECS = [p.strip() for p in PARCELS.split(",") if p.strip()]
 SPECS += ["M" + m.strip() for m in MIGRASH.split(",") if m.strip()]
+if LOTS.strip():
+    SPECS.append("L" + LOTS.strip())
 for _pt in [p.strip() for p in os.environ.get("POINTS", "").split(";") if p.strip()]:
     try:
         _res = resolve_point(_pt)
@@ -505,7 +543,14 @@ for _pt in [p.strip() for p in os.environ.get("POINTS", "").split(";") if p.stri
 
 for spec in SPECS:
     try:
-        if spec.upper().startswith("M"):
+        if spec.upper().startswith("L") and ":" in spec:
+            plan, numlist = spec[1:].split(":", 1)
+            nums = [n for n in numlist.split(",") if n.strip()]
+            tag = "lots_" + "_".join(n.strip() for n in nums)
+            label = "Lots " + ", ".join(n.strip() for n in nums)
+            log(f"=== lots {nums} in plan {plan} ===")
+            rings = lot_rings_xplan(plan, nums)
+        elif spec.upper().startswith("M"):
             lot = spec[1:]
             tag, label = f"m{lot}", f"Migrash {lot}"
             log(f"=== migrash {lot} ===")
