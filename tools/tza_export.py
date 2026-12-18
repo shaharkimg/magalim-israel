@@ -434,38 +434,55 @@ def migrash_rings(num):
 
 
 def lot_rings_xplan(plan, nums):
-    """Outline of named tabaa lots straight from the national Xplan service.
+    """Outline of named tabaa lots from the national Xplan service.
 
     Unsettled land has no cadastral parcel, but the mavat land-use layer
-    carries each lot under `num`, so a nahala shows up as e.g. 58A + 58B.
+    carries every lot under `num`, so a nahala shows up as e.g. 58A + 58B.
+    A `where` clause is refused by the WAF, so this pulls the envelope
+    around POINT_ITM (proven to work) and filters client-side.
     """
-    quoted = ",".join("'" + n.strip() + "'" for n in nums if n.strip())
-    where = f"pl_number='{plan}' AND num IN ({quoted})"
+    if not POINT_ITM:
+        log("   lot outline needs POINT_ITM to bound the search")
+        return None
+    x, y = [float(v) for v in POINT_ITM.split(",")[:2]]
+    d = 500.0
+    want = {n.strip().upper() for n in nums if n.strip()}
     r = get(f"{XPLAN}/{YEUD_LAYER}/query",
-            {"where": where, "outFields": "num,mavat_name,shape_area,pl_name",
-             "returnGeometry": "true", "outSR": "2039", "f": "json"})
+            {"geometry": f"{x - d},{y - d},{x + d},{y + d}",
+             "geometryType": "esriGeometryEnvelope", "inSR": "2039",
+             "outSR": "2039", "spatialRel": "esriSpatialRelIntersects",
+             "outFields": "*", "returnGeometry": "true", "f": "geojson"})
     if r is None or r.status_code != 200:
-        log("   lot query failed")
+        log("   lot envelope query failed")
         return None
     try:
         feats = r.json().get("features") or []
     except Exception:  # noqa: BLE001
+        log("   lot query body:", r.text[:300] if r is not None else "")
         return None
-    if not feats:
-        log("   no lots matched", where)
-        return None
+    log(f"   {len(feats)} land-use feature(s) in the envelope")
     rings, total = [], 0.0
     for f in feats:
-        a = f.get("attributes", {})
-        area = a.get("shape_area") or 0
+        pr = f.get("properties") or {}
+        if str(pr.get("num", "")).strip().upper() not in want:
+            continue
+        if plan and str(pr.get("pl_number", "")).strip() != plan.strip():
+            continue
+        area = pr.get("shape_area") or 0
         total += area
-        log(f"   lot {a.get('num')}: {a.get('mavat_name')} "
-            f"{area:.1f} m2 = {area / 1000:.3f} dunam")
-        for ring in f.get("geometry", {}).get("rings", []):
-            rings.append([(float(p[0]), float(p[1])) for p in ring])
-    log(f"   {len(feats)} lot(s), total {total:.1f} m2 = "
-        f"{total / 1000:.3f} dunam")
-    return rings or None
+        log(f"   lot {pr.get('num')}: {pr.get('mavat_name')} "
+            f"{area:.1f} m2 = {area / 1000:.3f} dunam  [{pr.get('pl_number')}]")
+        geom = f.get("geometry") or {}
+        coords = geom.get("coordinates") or []
+        polys = (coords if geom.get("type") == "MultiPolygon" else [coords])
+        for poly in polys:
+            for ring in poly:
+                rings.append([(float(p[0]), float(p[1])) for p in ring])
+    if not rings:
+        log("   none of", sorted(want), "found in the envelope")
+        return None
+    log(f"   total {total:.1f} m2 = {total / 1000:.3f} dunam")
+    return rings
 
 
 def resolve_point(spec):
