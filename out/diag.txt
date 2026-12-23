@@ -1,11 +1,11 @@
-=== gush 4753 helka 27 ===
-GET 200 1718 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
-   parcel attributes: {"objectid": 471849, "name": "27/4753/0", "retiredbyrecord": null, "statedarea": 9323, "globalid": "{FC704A3C-FDC9-45D8-B02A-438487C982B0}", "parcelnumber": 27, "landtype": 1, "blocknumber": 4753, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{39051A20-681C-4AD2-81CC-7DBFE9EFD356}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{39051A20-681C-4AD2-81CC-7DBFE9EFD356}", "topocadurl": "https://topocad.g
-   area: 9319.8 m2 = 9.320 dunam
-GET 200 4078056 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.84018950620689%2C31.884263410405264%2C34.847879714358164%2C31.890868532516063&bboxSR=4326&imageSR=
-   imagery at 0.49 m/px
-wrote out/tza_4753_27.png 4100850
-GET 200 7068 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=184993.38739999995%2C643542.5606%2C185723.3934%2C644272.5666&bboxSR=2039&imageSR=2039&size=1500%
+=== gush 2914 helka 12 ===
+GET 200 1790 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
+   parcel attributes: {"objectid": 104202, "name": "12/2914/0", "retiredbyrecord": null, "statedarea": 29827, "globalid": "{C72C56A7-D1F1-419D-9709-80A925B4A6F6}", "parcelnumber": 12, "landtype": 1, "blocknumber": 2914, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{81D747F6-0B39-411F-A55F-EB7A0989332A}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{81D747F6-0B39-411F-A55F-EB7A0989332A}", "topocadurl": "https://topocad.
+   area: 29733.4 m2 = 29.733 dunam
+GET 200 3448991 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.727146400195345%2C31.686149902033904%2C34.737643423747095%2C31.695203391070674&bboxSR=4326&imageSR
+   imagery at 0.67 m/px
+wrote out/tza_2914_12.png 3458163
+GET 200 7068 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/export?bbox=174201.54815%2C621616.0029%2C175201.13235000003%2C622615.5871&bboxSR=2039&imageSR=2039&size=1500
    yeud export body: 
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -26,5 +26,5 @@ POST 200 7068 yeud intersect query
       font-family: Avenir-Light, Verdana, Geneva, sans-serif;
       font-weight: 0;
       font
-GET 200 113 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=184993.38739999995%2C643542.5606%2C185723.3934%2C644272.5666&geometryType=esriGeometryEnvel
+GET 200 113 https://ags.iplan.gov.il/arcgisiplan/rest/services/PlanningPublic/Xplan/MapServer/4/query?geometry=174201.54815%2C621616.0029%2C175201.13235000003%2C622615.5871&geometryType=esriGeometryEnve
 land-use records in view: 0
