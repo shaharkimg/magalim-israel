@@ -1,5 +1,5 @@
 === gush 4753 helka 27 ===
-GET 200 1717 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
+GET 200 1718 https://www.govmap.gov.il/api/data/mapi/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=opendata%3Aparcel_all&outputFormat=application%2Fjson&srsName=EPSG%3A2039&count=5&filter=%3
    parcel attributes: {"objectid": 471849, "name": "27/4753/0", "retiredbyrecord": null, "statedarea": 9323, "globalid": "{FC704A3C-FDC9-45D8-B02A-438487C982B0}", "parcelnumber": 27, "landtype": 1, "blocknumber": 4753, "subblocknumber": 0, "istax": 0, "blockuniqueid": "{39051A20-681C-4AD2-81CC-7DBFE9EFD356}", "created_date": "2026-06-16T13:05:54Z", "last_edited_date": "2026-06-16T13:05:54Z", "note": "הנתון שטח רשום כאן אינו מהווה אסמכתה לאסמכתה חוקית לשטח הרשום של חלקה יש לפנות ללשכות המרשם במשרד המשפטים", "landtypedesc": "מוסדר", "blockid": "{39051A20-681C-4AD2-81CC-7DBFE9EFD356}", "topocadurl": "https://topocad.g
    area: 9319.8 m2 = 9.320 dunam
 GET 200 4078056 https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=34.84018950620689%2C31.884263410405264%2C34.847879714358164%2C31.890868532516063&bboxSR=4326&imageSR=
