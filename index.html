@@ -327,24 +327,17 @@ button{font-family:inherit;}
 #onboardingNext{flex:none;}
 
 /* ---------- Header ---------- */
-/* גריד 3-עמודות כדי שהלוגו יתמרכז באמת ביחס לכל הכותרת, לא רק ביחס לתוכן שלצידו - הצד השני
-   (topbar-side-end) משמר את אותה קבוצת-כפתורים/פיל שהייתה קודם, רק עטופה יחד כך שהזחה קטנה
-   (margin) על notifBellBtn מזיזה אותו בלי להשפיע על חלוקת-המרחב הכללית. */
-.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:56px;padding:env(safe-area-inset-top) var(--space-4) 0;background:color-mix(in srgb, var(--bg) 86%, transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:0;position:sticky;top:0;z-index:20;}
+/* המותג בתחילת השורה, על אותו קו עם הכותרות שמתחתיו, והפעולות בסופה */
+.topbar{display:flex;justify-content:space-between;gap:var(--space-3);align-items:center;min-height:56px;padding:env(safe-area-inset-top) var(--space-4) 0;background:color-mix(in srgb, var(--bg) 86%, transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:0;position:sticky;top:0;z-index:20;}
 .topbar-side{display:flex;align-items:center;gap:var(--space-3);}
-.topbar-side-start{justify-self:start;}
-.topbar-side-end{justify-self:end;}
-.brand-row{display:flex;align-items:center;justify-self:center;}
 .brand-mark{width:56px;height:56px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--surface);border-radius:16px;box-shadow:var(--shadow-card);padding:var(--space-2);box-sizing:border-box;}
 .brand-mark img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;}
-/* NavigationLogo (header-only) - quiet brand mark: no card/shadow/border, sits directly on the
-   topbar background so it reads as branding, not as a pasted app-icon sticker. .brand-mark (above)
-   stays reserved for App Icon / splash / welcome-screen contexts where the logo should carry more
-   visual weight. FALLBACK NOTE: logo.png is a flat square illustration with no transparent cutout
-   of just the mark, so this still renders that square, just small and uncarded - swap the img src
-   below for a transparent mark-only asset when one exists; no other markup/CSS changes needed. */
-.nav-logo{width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex:none;}
-.nav-logo img{width:100%;height:100%;object-fit:contain;display:block;}
+/* המותג בכותרת: ה-מ' של הלוגו היא האות הראשונה של השם עצמו, בלי ריבוע ובלי רקע. האות צוירה
+   מחדש כ-SVG שקוף לפי logo.png, ולכן חדה בכל גודל ויושבת נכון גם במצב כהה. התמונה המלאה
+   (logo.png) נשארת לאייקון האפליקציה ולמסך הפתיחה. */
+.brand-word{display:inline-flex;align-items:center;min-height:44px;color:var(--text);text-decoration:none;border-radius:10px;-webkit-tap-highlight-color:transparent;}
+.brand-word-in{display:flex;align-items:baseline;gap:2px;font:700 36px/1 var(--font-display);}
+.brand-word svg{height:28px;width:auto;flex:none;display:block;}
 #notifBellBtn{margin-left:8px;}
 .stat-pill{display:flex;align-items:baseline;gap:var(--space-2);color:var(--text-muted);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .stat-pill b{color:var(--text);font:700 24px/1 var(--font-display);font-variant-numeric:tabular-nums lining-nums;}
@@ -2253,11 +2246,10 @@ input[type=file]{display:none;}
   </div>
 
   <div class="topbar hidden" id="topbar">
-    <div class="topbar-side topbar-side-start"></div>
-    <div class="brand-row">
-      <div class="nav-logo"><img src="./logo.png" alt="מגלים"></div>
-    </div>
-    <div class="topbar-side topbar-side-end">
+    <a class="brand-word" id="brandHomeLink" href="#/home" aria-label="מגלים, למסך הבית">
+      <span class="brand-word-in" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="50 82 960 1104"><defs><linearGradient id="brandMemA" gradientUnits="userSpaceOnUse" x1="560" y1="90" x2="300" y2="1178"><stop offset="0" stop-color="#5AD3E2"/><stop offset=".34" stop-color="#36BFD2"/><stop offset=".62" stop-color="#7FCF7E"/><stop offset=".84" stop-color="#E9C662"/><stop offset="1" stop-color="#F7A445"/></linearGradient><linearGradient id="brandMemB" gradientUnits="userSpaceOnUse" x1="860" y1="330" x2="760" y2="1178"><stop offset="0" stop-color="#EB953A"/><stop offset=".2" stop-color="#E9B45C"/><stop offset=".45" stop-color="#94CF67"/><stop offset="1" stop-color="#3FAE6C"/></linearGradient></defs><path fill="url(#brandMemB)" d="M1000 540V930C1000 1080 900 1178 740 1178H460V1090C460 990 520 930 610 930H660C730 930 760 890 760 830V520C755 420 700 368 600 372C640 330 690 322 730 325C870 330 985 420 1000 540Z"/><path fill="#12805A" opacity=".34" d="M1000 540V930C1000 1080 900 1178 740 1178H460C490 1080 550 1055 640 1055C800 1055 885 970 885 860V480C940 500 985 510 1000 540Z"/><path fill="url(#brandMemA)" d="M60 232C150 185 255 205 305 315C360 170 480 90 640 90C860 90 1000 230 1000 420V560C975 430 870 325 700 325C600 325 540 360 500 420C455 480 440 560 430 640L375 1010C355 1110 310 1178 215 1178H90L195 650C210 540 190 480 90 375C65 330 55 280 60 232Z"/><path fill="#0B6B4F" opacity=".38" d="M545 365C410 420 335 560 305 690L240 1020C225 1100 190 1155 130 1178H215C310 1178 355 1110 375 1010L430 640C440 560 460 450 545 365Z"/></svg><span>גלים</span></span>
+    </a>
+    <div class="topbar-side">
       <button class="icon-btn hidden" id="notifBellBtn" aria-label="התראות" title="התראות" style="position:relative;flex:none;">
         <span class="unread-dot" id="bellUnreadDot"></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v2.6c0 .7-.25 1.38-.7 1.92L4.6 14.6c-.86 1.03-.14 2.6 1.2 2.6h12.4c1.34 0 2.06-1.57 1.2-2.6l-1.2-1.58a2.9 2.9 0 0 1-.7-1.92V8.5A5.5 5.5 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -2986,6 +2978,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226j2"></script>
+<script type="module" src="./app.js?v=20261226k1"></script>
 </body>
 </html>
