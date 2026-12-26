@@ -280,10 +280,22 @@ button{font-family:inherit;}
 /* Desktop: שני חלקים - Hero מצד אחד, טופס מצד שני (§12) */
 @media (min-width:900px){
   .auth-screen{flex-direction:row;align-items:stretch;gap:var(--space-6);padding:var(--space-6);}
-  .auth-screen::before{content:"";flex:1;border-radius:var(--radius-hero);background:var(--forest-deep);
-    radial-gradient(90% 70% at 80% 15%, color-mix(in srgb, var(--rust) 32%, transparent), transparent 60%), var(--forest-deep);}
-  .auth-view{flex:0 0 420px;max-width:420px;justify-content:center;}
+  /* אותו ציור כמו במסך הפתיחה בטלפון (קווי גובה, שביל וסיכה), בפריסה לגובה */
+  .auth-screen::before{content:"";flex:1;border-radius:var(--radius-hero);background:#0E1624 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 360%22%3E%3Crect width=%22320%22 height=%22360%22 fill=%22%230E1624%22/%3E%3Cg fill=%22none%22 stroke=%22%23EEF2F6%22 stroke-opacity=%22.16%22 stroke-width=%221%22%3E%3Cpath d=%22M196 58c62 0 112 42 112 104s-46 114-112 114-116-44-116-110S134 58 196 58Z%22/%3E%3Cpath d=%22M196 86c44 0 80 30 80 74s-34 86-80 86-86-34-86-80 40-80 86-80Z%22/%3E%3Cpath d=%22M198 114c28 0 50 18 50 46s-20 54-50 54-56-22-56-50 26-50 56-50Z%22/%3E%3Cpath d=%22M200 140c14 0 24 8 24 20s-10 26-24 26-26-12-26-24 12-22 26-22Z%22/%3E%3Cpath d=%22M-10 40c40-20 70-6 104-14s90-32 150-14%22/%3E%3Cpath d=%22M-10 84c30-14 50-4 74-12%22/%3E%3Cpath d=%22M-10 300c50-26 90-8 130-18s90-34 210 4%22/%3E%3Cpath d=%22M-10 336c60-24 100-2 150-12s110-20 190 2%22/%3E%3C/g%3E%3Cpath d=%22M44 312c34-26 8-62 46-82s60 6 76-28 8-44 32-60%22 stroke=%22%233DDB84%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-dasharray=%221.5 7.5%22 fill=%22none%22/%3E%3Ccircle cx=%2244%22 cy=%22312%22 r=%225%22 fill=%22%23EEF2F6%22/%3E%3Cpath d=%22M178 104c0-12 10-22 22-22s22 10 22 22c0 17-22 36-22 36s-22-19-22-36Z%22 fill=%22%233DDB84%22/%3E%3Ccircle cx=%22200%22 cy=%22104%22 r=%227.5%22 fill=%22%230E1624%22/%3E%3C/svg%3E") center/cover no-repeat;}
+  /* safe: כשהטופס גבוה מהמסך הוא מתחיל מלמעלה ונגלל, במקום שהכותרת תיחתך */
+  .auth-view{flex:0 0 420px;max-width:420px;min-height:max-content;justify-content:safe center;}
+  .auth-oauth-row{flex-direction:row;}
   #authViewWelcome .welcome-art{display:none;}
+  .auth-switch-bottom{margin-top:0;}
+  .auth-screen{border-radius:inherit;}
+}
+/* מחשב נייד נמוך: מהדקים רווחים כדי שגם קישור ההרשמה שבתחתית ייראה בלי לגלול */
+@media (min-width:900px) and (max-height:760px){
+  .auth-screen{padding:var(--space-4);}
+  .auth-view,.auth-form{gap:var(--space-2);}
+  .auth-head{margin-top:var(--space-2);}
+  .auth-head h1{font-size:35px;}
+  .auth-switch-bottom{padding-top:0;}
 }
 
 /* ---------- מסכי-על במסך מלא (onboarding / admin / notifications / about / terms /
@@ -587,6 +599,23 @@ button{font-family:inherit;}
 .sheet.snap-sheet.snap-mid{--sheet-h:68%;}
 .sheet.snap-sheet.snap-full{--sheet-h:92%;}
 .sheet.snap-sheet.dragging{transition:none;}
+/* דף היעד במחשב: חלון ממורכז בשתי עמודות - הצילום קבוע מימין, המידע נגלל משמאל.
+   גיליון ברוחב מלא חתך את הצילום לפס ומתח את הכפתורים על כל המסך. */
+@media (min-width:900px){
+  #detailSheet.sheet{top:0;bottom:0;margin:auto;width:min(980px, calc(100% - var(--space-6) * 2));height:min(660px, calc(100% - var(--space-5) * 2));
+    border-radius:var(--radius-sheet);box-shadow:var(--shadow-elevated);opacity:0;transform:translateY(24px);
+    transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .2s,visibility 0s linear .25s;}
+  #detailSheet.sheet.open{opacity:1;transform:translateY(0);transition-delay:0s;}
+  #detailSheet .sheet-handle{display:none;}
+  #detailSheet.sheet .sheet-body{flex:1;margin-inline-start:44%;padding-top:var(--space-6);}
+  /* ה-sheet-body לא ממוקם (static), ולכן הצילום מתייחס ל-sheet עצמו ונשאר במקומו בזמן הגלילה */
+  #detailSheet .lm-hero{position:absolute;inset-block:0;inset-inline-start:0;width:44%;height:100%;margin:0;}
+  #detailSheet .lm-hero::after{background:linear-gradient(to bottom, rgba(var(--scrim-rgb),.5) 0%, rgba(var(--scrim-rgb),0) 26%);}
+  #detailSheet .lm-title-row{margin-top:0;}
+  #detailSheet .lm-title-row h2{font-size:52px;}
+  #detailScrim.soft{background:var(--sheet-scrim);}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){ #detailSheet.sheet{transform:none;transition:none;} }
 /* הגובה קובע כמה רואים בלי לגלול, לא מה קיים: פעם תוכן "מורחב" הוסתר לגמרי עד לגרירה
    במגע, ו"חשוב לדעת לפני שיוצאים" לא היה נגיש בכלל למי שמשתמש בעכבר או במקלדת. */
 /* כשה-sheet לא מורחב-מלא, ההצללה מעל המפה חלשה יותר - המפה נשארת קריאה מאחוריו */
@@ -2919,6 +2948,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226d1"></script>
+<script type="module" src="./app.js?v=20261226e1"></script>
 </body>
 </html>
