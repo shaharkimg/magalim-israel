@@ -1048,6 +1048,9 @@ button{font-family:inherit;}
 .journey-head .profile-sub{color:rgba(238,242,246,.72);}
 .journey-head .level-chip{border-color:rgba(238,242,246,.25);color:#EEF2F6;}
 .journey-head .avatar-level-badge{border-color:var(--forest-deep);}
+/* הסמל יושב על שפת העיגול, ולכן החיתוך עובר מהעיגול אל התמונה שבתוכו */
+#profAvatar{overflow:visible;}
+#profAvatar img{border-radius:50%;}
 .journey-head .avatar{box-shadow:0 0 0 2px var(--forest-deep), 0 0 0 3.5px rgba(232,162,126,.8);}
 .journey-progress{margin-top:18px;}
 .journey-progress .n{color:#EEF2F6;}
@@ -1487,7 +1490,8 @@ button{font-family:inherit;}
 .tab-row button{flex:1;border:none;background:transparent;min-height:40px;padding:var(--space-2) var(--space-1);border-radius:999px;font-family:inherit;font-weight:500;font-size:14.5px;color:var(--text-muted);cursor:pointer;position:relative;}
 .tab-row button.active{color:var(--text);font-weight:700;background:var(--surface-2);box-shadow:0 2px 8px -2px var(--shadow);}
 
-.board-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);}
+.show-more{margin-top:var(--space-4);}
+.board-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);}
 .board-head h1,.profile-title-row h1{font-family:var(--font-display);font-size:clamp(48px, 14vw, 60px);font-weight:700;line-height:.92;margin:var(--space-5) 0 var(--space-3);}
 .group-bar{display:flex;gap:var(--space-2);margin:0 0 var(--space-4);align-items:center;}
 .group-bar select{-webkit-appearance:none;appearance:none;font-size:16px;}
@@ -1542,13 +1546,6 @@ button{font-family:inherit;}
 .group-hero-sub{font-size:var(--font-caption);color:var(--text-muted);margin-top:var(--space-1);}
 .group-hero-next{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border);font-size:14.5px;color:var(--text);}
 .group-hero-next .ui-ic{color:var(--color-primary);opacity:1;flex:none;}
-.activity-row{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-1);}
-.activity-row+.activity-row{border-top:1px solid var(--border);}
-.activity-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;font-family:var(--font-head);flex:none;overflow:hidden;}
-.activity-avatar img{width:100%;height:100%;object-fit:cover;}
-.activity-text{flex:1;min-width:0;font-size:14.5px;line-height:1.45;}
-.activity-text b{font-weight:700;}
-.activity-time{font-size:13px;color:var(--text-muted);flex:none;}
 .vote-row{display:flex;justify-content:space-between;align-items:center;padding:var(--space-3);background:transparent;border-bottom:1px solid var(--rule-soft);border-radius:0;margin:0;font-size:15px;font-weight:600;}
 .vote-row.mine{border:0;background:var(--rust-mist);border-radius:var(--radius-input);}
 .vote-count{color:var(--text-muted);font-weight:700;font-size:13.5px;font-variant-numeric:tabular-nums;}
@@ -2412,6 +2409,7 @@ input[type=file]{display:none;}
       </div>
 
       <div id="boardPanelLeaders">
+        <div id="friendRequestsBox"></div>
         <div class="section-head">
           <h2>המובילים</h2>
           <div class="seg seg-compact" id="periodSeg">
@@ -2422,6 +2420,8 @@ input[type=file]{display:none;}
         </div>
         <div class="lb-summary hidden" id="lbSummary"></div>
         <div id="lbList"></div>
+        <div class="section-head"><h2>החברים שלי</h2><span class="hidden t-caption" id="inviteQuotaText"></span></div>
+        <div id="friendsListBox"></div>
       </div>
 
       <div id="boardPanelGroup" class="hidden">
@@ -2439,16 +2439,15 @@ input[type=file]{display:none;}
           <!-- §11: הקבוצה נפתחת בתחושת מסע משותף (מי איתי / כמה כבשנו יחד / מה היעד הבא)
                ורק אחר כך יורדת לטבלאות. כל הנתונים כאן כבר נטענים ממילא ל-renderGroupPanel. -->
           <div id="groupHero"></div>
-          <div class="section-head"><h2>מה קרה בקבוצה</h2></div>
-          <div id="groupActivityStrip"></div>
+          <div class="section-head"><h2>הצבעה על היעד הבא</h2></div>
+          <div id="groupVoteBox"></div>
           <div class="section-head"><h2>חברי הקבוצה</h2></div>
           <div id="groupMemberStats"></div>
           <div class="section-head"><h2>אתגר קבוצתי</h2></div>
           <div id="groupChallengeCard"></div>
           <div class="section-head"><h2>תגי הקבוצה</h2></div>
+          <div class="friends-empty hidden" id="groupBadgesEmpty">הכיבוש הראשון של הקבוצה יפתח כאן תג.</div>
           <div class="stamp-grid" id="groupBadgeGrid" role="list"></div>
-          <div class="section-head"><h2>הצבעה על היעד הבא</h2></div>
-          <div id="groupVoteBox"></div>
           <div class="section-head"><h2>פעילות אחרונה בקבוצה</h2></div>
           <div id="groupFeedList"></div>
         </div>
@@ -2547,9 +2546,6 @@ input[type=file]{display:none;}
         <h3 class="achievements-subhead">אוספים</h3>
         <div id="collectionGrid"></div>
       </section>
-      <div class="section-head"><h2>חברים</h2><span class="hidden t-caption" id="inviteQuotaText"></span></div>
-      <div id="friendRequestsBox"></div>
-      <div id="friendsListBox"></div>
       </div>
     </div>
   </div>
@@ -2901,6 +2897,18 @@ input[type=file]{display:none;}
     </div>
   </div>
 
+  <div class="scrim" id="friendMenuScrim"></div>
+  <div class="sheet" id="friendMenuSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body" style="padding:4px 20px 24px;text-align:center;">
+      <h3 id="friendMenuTitle" style="margin:6px 0 var(--space-4);"></h3>
+      <button type="button" class="btn btn-outline btn-block" id="friendMenuReport">דיווח</button>
+      <button type="button" class="btn btn-outline btn-block" id="friendMenuBlock" style="margin-top:8px;">חסימה</button>
+      <button type="button" class="btn btn-outline btn-block" id="friendMenuRemove" style="margin-top:8px;color:var(--danger);">הסרה מהחברים</button>
+      <button type="button" class="btn btn-ghost btn-block" id="friendMenuCancel" style="margin-top:8px;">ביטול</button>
+    </div>
+  </div>
+
   <div class="scrim" id="confirmScrim"></div>
   <div class="sheet" id="confirmSheet">
     <div class="sheet-handle"></div>
@@ -2949,6 +2957,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226g1"></script>
+<script type="module" src="./app.js?v=20261226h1"></script>
 </body>
 </html>
