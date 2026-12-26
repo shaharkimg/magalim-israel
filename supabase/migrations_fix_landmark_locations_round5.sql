@@ -42,3 +42,8 @@ update public.landmarks set lat = 31.7491, lon = 35.1593 where id = 'lm-88ceecca
 update public.landmarks set region = 'jerusalem' where id = 'xlsx-226'; -- עין מרים, עין כרם
 update public.landmarks set description = 'תצפית / פסגה באזור נגב / באר שבע והר הנגב.' where id = 'xlsx-204'; -- מצפור גבעת געש שליד מכתש רמון; הנעץ נכון
 update public.landmarks set region = 'center', description = 'נחל שורק — נחל / מסלול באזור מרכז / השרון ומישור החוף' where id = 'lm-6f9f3c04'; -- הנעץ ליד שפך הנחל בפלמחים
+
+-- 3 כפילויות אוחדו, באישור הבעלים (לא היו עליהן נתוני משתמשים). הדפים הישנים מופנים ב-vercel.json
+select public.merge_landmarks('lm-9586af82', 'muhraka'); -- מצפור המוחרקה - אותה תצפית כמו מוחרקה
+select public.merge_landmarks('lm-8f651fc3', 'hod-hasharon-eco-park'); -- פארק הוד השרון - אותו פארק כמו הפארק האקולוגי
+select public.merge_landmarks('lm-35d07a86', 'yeruham-navon-park'); -- אגם מים בפארק נבון - חלק מהפארק
