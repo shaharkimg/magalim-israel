@@ -582,6 +582,16 @@
       "source": "/places/xlsx-209/",
       "destination": "/regions/center/",
       "permanent": true
+    },
+    {
+      "source": "/places/xlsx-223",
+      "destination": "/regions/jerusalem/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-223/",
+      "destination": "/regions/jerusalem/",
+      "permanent": true
     }
   ]
 }
