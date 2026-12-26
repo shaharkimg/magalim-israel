@@ -1171,6 +1171,30 @@ button{font-family:inherit;}
 .btn:active .btn-arrow{transform:translateX(-4px);}
 .feature-more{flex:none;min-height:48px;padding:0 var(--space-2);border:0;background:none;font:600 14.5px var(--font-sans);color:var(--text-muted);cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:color-mix(in srgb, var(--text) 25%, transparent);}
 
+/* טלפון: גובה הצילום הוא מה שנשאר מהמסך אחרי הפתיחה, הפאנל והניווט, כדי ששם היעד
+   ו"לפרטי היעד" ייכנסו למסך הראשון. --home-chrome = כל מה שאינו צילום. */
+@media (max-width:899px){
+  .home-feature{margin-top:var(--space-4);--home-chrome:554px;}
+  .feature-media{height:max(204px, min(460px, calc(100vh - var(--home-chrome) - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+    height:max(204px, min(460px, calc(100dvh - var(--home-chrome) - env(safe-area-inset-top) - env(safe-area-inset-bottom))));}
+  .feature.no-photo .feature-media{height:204px;}
+  .feature-media .photo-fallback .pf-mark{transform:scale(.6);margin-bottom:100px;}
+  /* ההצללה בפיקסלים ולא באחוזים: הטקסט יושב בגובה קבוע מהתחתית גם כשהצילום נמוך */
+  .feature-media::after{background:linear-gradient(to bottom, rgba(var(--scrim-rgb),.6) 0, rgba(var(--scrim-rgb),0) 72px),
+    linear-gradient(to top, var(--deep) 56px, color-mix(in srgb, var(--deep) 78%, transparent) 120px, color-mix(in srgb, var(--deep) 62%, transparent) 172px, transparent 250px);}
+  .feature-match{color:#EEF2F6;}
+  .feature-overlay{bottom:68px;}
+  .feature-name{font-size:clamp(46px, 14vw, 60px);}
+  .feature-name.is-long{font-size:clamp(32px, 9.4vw, 42px);line-height:.95;}
+}
+@media (max-width:899px) and (max-height:700px){
+  .home-head-title br{display:none;}
+  .home-feature{margin-top:var(--space-3);--home-chrome:440px;}
+}
+@media (max-width:899px) and (max-height:600px){
+  .feature-why{display:none;}
+}
+
 /* ---------- קרוסלת "עוד מקומות" - שערים קטנים ---------- */
 .more-row{display:flex;gap:var(--space-3);overflow-x:auto;margin-inline:calc(var(--space-4) * -1);padding:0 var(--space-4) var(--space-1);scroll-snap-type:x mandatory;scroll-padding-inline:var(--space-4);scrollbar-width:none;overscroll-behavior-x:contain;}
 .more-row::-webkit-scrollbar{display:none;}
@@ -1230,15 +1254,18 @@ button{font-family:inherit;}
 .trail-meta{display:flex;justify-content:space-between;font:500 12.5px var(--font-sans);color:var(--text-muted);}
 .ticket .btn{margin-top:var(--space-3);}
 .ticket.is-done .ticket-task{color:var(--text-muted);text-decoration:line-through;text-decoration-color:var(--go);text-decoration-thickness:2px;}
-.challenge-strip{background:var(--surface-1);border:0;border-radius:var(--radius-card);padding:var(--space-4);margin-top:var(--space-3);box-shadow:none;}
-.challenge-strip-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);}
-.challenge-strip-title{font-family:var(--font-head);font-weight:700;font-size:17px;}
-.challenge-strip-days{font-size:var(--font-caption);font-weight:600;color:var(--go-text);}
-.challenge-strip.done .challenge-strip-days{color:var(--go-text);}
-.challenge-strip-sub{font-size:var(--font-caption);color:var(--text-muted);margin:2px 0 var(--space-3);}
-.challenge-strip .bar{height:4px;}
-.challenge-strip .bar > i{background:var(--go);}
-.challenge-strip-foot{display:flex;justify-content:flex-end;font-size:13px;font-weight:600;color:var(--text-muted);margin-top:var(--space-2);font-variant-numeric:tabular-nums;}
+/* האתגר החודשי: שורת-התקדמות באותו כרטיס, מתחת לאתגר השבוע */
+.ticket-month{margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--rule-soft);}
+.ticket-month-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-2);}
+.ticket-month-head h3{margin:0;font:700 15.5px/1.3 var(--font-head);}
+.ticket-month-head span{font:600 12.5px var(--font-sans);color:var(--go-text);}
+.ticket-month .bar{height:4px;}
+.ticket-month .bar > i{background:var(--go);}
+.ticket-month p{margin:var(--space-2) 0 0;font:500 12.5px var(--font-sans);color:var(--text-muted);}
+/* "מחפשים שותף לטיול" בלי הצעות */
+.trips-empty{display:flex;align-items:center;gap:var(--space-3);}
+.trips-empty p{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.5;color:var(--text-muted);}
+.trips-empty .btn{flex:none;}
 .almost-card{display:flex;align-items:center;gap:var(--space-3);background:var(--forest-mist);border:0;border-radius:var(--radius-card);padding:var(--space-3) var(--space-4);margin-top:var(--space-5);cursor:pointer;min-height:56px;}
 .almost-card .ui-ic{color:var(--go-text);opacity:1;flex:none;}
 .almost-text{flex:1;min-width:0;font-size:15px;line-height:1.45;color:var(--text);}
@@ -2159,7 +2186,7 @@ input[type=file]{display:none;}
           <span class="masthead-greet" id="homeHeadGreet">בוקר טוב</span>
           <span class="masthead-date" id="homeDateline"></span>
         </div>
-        <h1 class="home-head-title">מה מגלים<br>היום?</h1>
+        <h1 class="home-head-title">מה מגלים <br>היום?</h1>
         <button class="home-search" id="homeSearchBtn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="m21 21-4.3-4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span>חיפוש מקום, אזור או מסלול</span>
@@ -2201,13 +2228,12 @@ input[type=file]{display:none;}
         <div class="atlas-map" aria-hidden="true"><canvas id="homeAtlasCanvas"></canvas></div>
       </section>
 
-      <section class="home-section" id="homeWeeklyChallengeHead" aria-label="אתגר השבוע">
+      <section class="home-section" id="homeWeeklyChallengeHead" aria-label="אתגרים">
         <div id="homeWeeklyChallenge"></div>
       </section>
 
 
       <div id="homeAlmost"></div>
-      <div id="homeChallenge"></div>
 
       <div class="section-head hidden" id="homeWeekendHead"><h2>מה מגלים בסופ״ש?</h2></div>
       <div id="homeWeekend"></div>
@@ -2850,6 +2876,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226a1"></script>
+<script type="module" src="./app.js?v=20261226b1"></script>
 </body>
 </html>

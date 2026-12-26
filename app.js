@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226a1";
+const APP_VERSION = "20261226b1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -3431,6 +3431,9 @@ function wizExplain(l){
 //   3. לא היה אחוז-התאמה. עכשיו יש, והוא מחושב מהאותות האמיתיים - ומוצג רק כשיש
 //      מספיק אותות כדי שהמספר יהיה אמיתי (ראו MIN_SIGNALS_FOR_PCT).
 const MIN_SIGNALS_FOR_PCT = 2;
+// ליעד עם צילום יש קדימות, כל עוד הוא לא נופל בהרבה מההתאמה הטובה ביותר (קרבה, קושי...).
+// רק תמונת-המקור נספרת: תמונות המטיילים נטענות אחרי הרינדור הראשון, וההמלצה הייתה מתחלפת.
+const PHOTO_PICK_MIN_RATIO = 0.6;
 function stableSeed(str){
   let h = 0;
   for(let i=0;i<str.length;i++) h = (h*31 + str.charCodeAt(i)) >>> 0;
@@ -3490,18 +3493,21 @@ function recommendDestination(opts){
   if(!candidates.length) return null;
   const profile = travelProfile();
   const salt = recommendationSeed(opts.salt);
-  let best = null;
+  let best = null, bestPhoto = null;
   candidates.forEach(l=>{
     const scored = scoreLandmarkFor(l, profile, salt);
     if(!best || scored.score > best.score) best = scored;
+    if(l.stockPhotoUrl && (!bestPhoto || scored.score > bestPhoto.score)) bestPhoto = scored;
   });
   if(!best) return null;
+  if(bestPhoto && bestPhoto.score >= best.score*PHOTO_PICK_MIN_RATIO) best = bestPhoto;
   const pct = best.applicable > 0 ? Math.round(best.earned/best.applicable*100) : 0;
   return {
     landmark: best.l,
     reasons: best.reasons.slice(0,4),
-    // מוצג רק כשבאמת יש על מה לבסס אותו - אחרת null, ולא מספר שנשמע מדויק אבל אינו
-    matchPct: (best.signals >= MIN_SIGNALS_FOR_PCT && pct >= 50) ? Math.min(99, pct) : null,
+    // "התאמה לסגנון שלכם" מוצגת רק למי שכבר ביקר במקומות (אחרת אין סגנון להתאים אליו) ורק
+    // כשיש מספיק אותות - אחרת null, ולא מספר שנשמע מדויק אבל אינו
+    matchPct: (profile.hasHistory && best.signals >= MIN_SIGNALS_FOR_PCT && pct >= 50) ? Math.min(99, pct) : null,
   };
 }
 function getRecommendedDestination(){
@@ -3609,15 +3615,14 @@ function monthlyChallenge(){
            monthName:HE_MONTHS[now.getMonth()], pct:Math.min(100,Math.round(done/MONTHLY_CHALLENGE_TARGET*100)),
            complete: done>=MONTHLY_CHALLENGE_TARGET };
 }
+// שורת-התקדמות בתוך כרטיס האתגרים (renderWeeklyChallenge) - לא כרטיס נפרד
 function monthlyChallengeHtml(){
   const c = monthlyChallenge();
   const days = c.daysLeft===0 ? "היום האחרון" : (c.daysLeft===1 ? "נשאר יום אחד" : "נשארו "+c.daysLeft+" ימים");
-  return `<div class="challenge-strip${c.complete?" done":""}">
-    <div class="challenge-strip-head"><div class="challenge-strip-title">אתגר ${c.monthName}</div>
-      <div class="challenge-strip-days">${c.complete ? "הושלם!" : days}</div></div>
-    <div class="challenge-strip-sub">${c.complete ? "השלמתם את האתגר החודשי — כל הכבוד" : "לגלות "+c.target+" מקומות חדשים"}</div>
-    <div class="bar"><i style="width:${c.pct}%"></i></div>
-    <div class="challenge-strip-foot"><span class="ltr">${c.done}/${c.target}</span></div>
+  return `<div class="ticket-month">
+    <div class="ticket-month-head"><h3>אתגר ${c.monthName}</h3><span>${c.complete ? "הושלם!" : days}</span></div>
+    <div class="bar" aria-hidden="true"><i style="width:${c.pct}%"></i></div>
+    <p>${c.done} מתוך ${c.target} מקומות חדשים</p>
   </div>`;
 }
 
@@ -3657,7 +3662,7 @@ function nextGoalCardHtml(rec){
     ["קושי", tierDotHtml(tier)+tier.label],
   ];
   const why = rec.reasons && rec.reasons.length ? rec.reasons[0] : "";
-  return `<article class="feature next-goal" data-id="${l.id}">
+  return `<article class="feature next-goal${url ? "" : " no-photo"}" data-id="${l.id}">
     <div class="feature-media" role="button" tabindex="0" aria-label="לעמוד היעד: ${escapeHtml(l.name)}">
       ${url ? photoImgHtml(l, url, { eager:true, alt:"", size:48 }) : photoFallbackHtml(l, 48)}
       <div class="feature-top">
@@ -3666,7 +3671,7 @@ function nextGoalCardHtml(rec){
       </div>
       <div class="feature-overlay">
         ${rec.matchPct ? `<div class="feature-match"><span class="feature-match-bar"><i style="width:${rec.matchPct}%"></i></span>${rec.matchPct}% התאמה לסגנון שלכם</div>` : ""}
-        <h2 class="feature-name">${escapeHtml(l.name)}</h2>
+        <h2 class="feature-name${l.name.length>16 ? " is-long" : ""}">${escapeHtml(l.name)}</h2>
       </div>
     </div>
     <div class="feature-panel">
@@ -3780,6 +3785,7 @@ function renderWeeklyChallenge(){
       </div>
       <div class="trail-meta"><span>${done ? "הושלם! הנקודות כבר אצלכם" : "צ׳ק-אין אחד מתאים מסיים"}</span><span>${days===1?"יום אחרון":"נותרו "+days+" ימים"}</span></div>
       ${done ? "" : `<button class="btn btn-outline btn-sm btn-block" id="challengeShowBtn">הצגת מקומות מתאימים</button>`}
+      ${session ? monthlyChallengeHtml() : ""}
     </div>
     <div class="ticket-stub">
       <b>+${WEEKLY_CHALLENGE_XP}</b><small>נקודות</small>
@@ -4288,8 +4294,7 @@ function renderHome(){
   const moreRow = $("homeMoreRow");
   if(moreRow && !moreRow.dataset.fade){ moreRow.dataset.fade = "1"; wireScrollFade(moreRow); }
 
-  // אתגר חודשי + מתכנן סופ״ש - שני מנועי-חזרה מבוססי-זמן (§9, §12)
-  $("homeChallenge").innerHTML = session ? monthlyChallengeHtml() : "";
+  // מתכנן סופ״ש (§12)
   const ideas = isWeekendWindow() ? weekendIdeas() : [];
   $("homeWeekendHead").classList.toggle("hidden", !ideas.length);
   $("homeWeekend").innerHTML = ideas.map(({pick,landmark})=>
@@ -7138,13 +7143,16 @@ async function renderTripPartnersBox(landmarkId){
     box.innerHTML = "";
   }
 }
+// כשאין הצעות: שורה אחת קצרה, לא מצב-ריק מלא - זה מדור משני בתחתית הבית
+function homeTripsEmptyHtml(text, ctaId, ctaLabel){
+  return `<div class="trips-empty"><p>${text}</p><button class="btn btn-secondary btn-sm" id="${ctaId}" type="button">${ctaLabel}</button></div>`;
+}
 async function renderHomeTrips(){
   const box = $("homeTrips");
   if(!box) return;
   $("homeTripsManageBtn").classList.toggle("hidden", !session);
   if(!session){
-    box.innerHTML = emptyStateHtml({ icon: uiIcon("family",26), title:"מחפשים שותף לטיול?",
-      sub:"התחברו כדי לראות מי מחפש שותפים ליעדים שאתם אוהבים, או לפרסם טיול משלכם.", ctaId:"homeTripsAuthCta", ctaLabel:"התחברות" });
+    box.innerHTML = homeTripsEmptyHtml("התחברו כדי לראות מי מחפש שותפים, או לפרסם טיול משלכם.", "homeTripsAuthCta", "התחברות");
     const cta = $("homeTripsAuthCta");
     if(cta) cta.onclick = ()=> requireAuth("צרו חשבון בחינם כדי למצוא שותפים לטיול", renderHomeTrips);
     return;
@@ -7153,8 +7161,7 @@ async function renderHomeTrips(){
     const posts = await fetchTripPosts(null, 6);
     if(!box.isConnected) return;
     if(!posts.length){
-      box.innerHTML = emptyStateHtml({ icon: uiIcon("family",26), title:"עוד אין הצעות לטיולים משותפים",
-        sub:"רוצים לצאת לטיול עם מישהו? פרסמו הצעה וקבלו בקשות מאנשים שמתאימים לכם.", ctaId:"homeTripsPostCta", ctaLabel:"פרסום הצעה" });
+      box.innerHTML = homeTripsEmptyHtml("עוד אין הצעות. פרסמו טיול וקבלו בקשות מאנשים שמתאימים לכם.", "homeTripsPostCta", "פרסום הצעה");
       $("homeTripsPostCta").onclick = ()=> openTripPostSheet(null);
       return;
     }

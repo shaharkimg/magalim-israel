@@ -42,8 +42,12 @@ check('gives reasons', r && r.reasons.length > 0, r && r.reasons.join(' · '));
 console.log('\n2. guest with location');
 globalThis.userLoc = {lat:32.70, lon:35.10};
 r = rec();
-check('has a match %', r.matchPct !== null, r.matchPct + '%');
-check('match % is not pinned to a floor', r.matchPct > 60, r.matchPct + '%');
+check('still gives a reason', r.reasons.length > 0, r.reasons.join(' · '));
+check('no "matches your style" % before any visit', r.matchPct === null, String(r.matchPct));
+globalThis.myVisits = [{landmark_id:'viewpoint'}];
+r = rec();
+check('has a match % once there is history', r.matchPct !== null && r.matchPct > 60, r.matchPct + '%');
+globalThis.myVisits = [];
 
 console.log('\n3. match % actually varies between places');
 const pcts = globalThis.LANDMARKS.map(l => {
@@ -72,6 +76,17 @@ globalThis.session = {user:{id:'user1234'}};
 r = rec();
 check('adapts to history', r.reasons.some(x => x.includes('קושי') || x.includes('מים') || x.includes('אזור')),
       r.landmark.name + ' | ' + r.reasons.join(' · '));
+
+console.log('\n6b. places with a photo come first, but only when they fit about as well');
+globalThis.myVisits = []; globalThis.session = null; globalThis.userLoc = null;
+const plain = rec().landmark;
+const other = globalThis.LANDMARKS.find(l => l.id === (plain.id === 'viewpoint' ? 'near_water' : 'viewpoint'));
+other.stockPhotoUrl = 'https://x/p.jpg';
+check('similar match with a photo wins', rec().landmark.id === other.id, rec().landmark.name);
+delete other.stockPhotoUrl;
+globalThis.lmById.far_trek.stockPhotoUrl = 'https://x/p.jpg';
+check('a poor match does not win because of its photo', rec().landmark.id === plain.id, rec().landmark.name);
+delete globalThis.lmById.far_trek.stockPhotoUrl;
 
 console.log('\n7. everything visited — no fabricated recommendation');
 globalThis.myVisits = globalThis.LANDMARKS.map(l => ({landmark_id:l.id}));
