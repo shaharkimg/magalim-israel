@@ -1480,6 +1480,13 @@ button{font-family:inherit;}
 .adm-mystery-sub{font-size:13px;color:var(--text-muted);}
 .adm-mystery-actions{display:flex;flex-direction:column;gap:6px;flex:none;}
 /* "ירד גשם — הנחלים מתעוררים" בבית */
+.play-tester{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-4) 0 0;}
+.play-tester h2{margin:0;padding-inline-end:40px;font-size:19px;line-height:1.35;}
+.play-tester p{margin:var(--space-2) 0 var(--space-3);font-size:15px;line-height:1.55;}
+.play-tester .play-tester-note{margin:var(--space-3) 0 0;font-size:14px;color:var(--text-muted);}
+.play-tester-note a{color:var(--go-text);}
+.play-tester .btn{margin-top:var(--space-3);}
+.play-tester-leave{min-height:44px;padding:0;border:none;background:none;color:var(--text-muted);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;}
 .rain-banner{position:relative;background:color-mix(in srgb, var(--cat-water) 10%, var(--surface));border:1px solid color-mix(in srgb, var(--cat-water) 30%, transparent);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-4) 0 0;}
 .rain-banner-head{display:flex;align-items:center;gap:var(--space-2);padding-inline-end:36px;}
 .rain-banner-head .ui-ic{color:var(--cat-water);opacity:1;flex:none;}
@@ -2303,6 +2310,9 @@ input[type=file]{display:none;}
       <section class="home-feature" aria-label="ההמלצה שלנו להיום">
         <div id="homeNextGoal"></div>
       </section>
+
+      <!-- קריאה לבודקים לקראת Google Play (renderPlayTesterCard) - רק למחוברים באנדרואיד -->
+      <div id="playTesterCard" class="hidden"></div>
 
       <div class="section-head" id="homeDailyHead"><h2>עוד מקומות <br>בשבילכם</h2></div>
       <div id="homeDaily"></div>

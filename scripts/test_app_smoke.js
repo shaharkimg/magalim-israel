@@ -131,7 +131,7 @@ async function newPage(browser, base, fake, opts) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 780 }, hasTouch: true, serviceWorkers: 'block',
     geolocation: opts.geo || undefined, permissions: opts.geo ? ['geolocation'] : [],
-    storageState: opts.storageState,
+    storageState: opts.storageState, userAgent: opts.userAgent,
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -570,6 +570,36 @@ function baseFake(landmarks, extra) {
       const sent = await page.evaluate(() => window.__FAKE.calls.filter(c => c.table === 'place_corrections' && c.op === 'insert').map(c => c.payload));
       check(`the report names the exact photo (${who})`, sent.length === 1 && sent[0].landmark_id === 'lm777' && sent[0].reason === 'photo_privacy' && sent[0].message === 'u2/lm777-2.jpg | אני בתמונה' && (sent[0].user_id === null) === (who === 'guest'), JSON.stringify(sent));
       check(`no uncaught page errors (${who})`, errors.filter(e => !/404/.test(e)).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- the call for Google Play testers
+    console.log('\ngoogle play testers');
+    const androidUA = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+    for (const [who, ua, guest] of [['android member', androidUA, false], ['android guest', androidUA, true], ['iphone member', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', false]]) {
+      const fake = baseFake(landmarks);
+      if (guest) fake.session = null;
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding, userAgent: ua });
+      await page.goto(base + '/#/home', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      await page.waitForTimeout(600);
+      const shown = await page.evaluate(() => !document.getElementById('playTesterCard').classList.contains('hidden'));
+      check(`the call is shown only to signed-in android users (${who})`, shown === (who === 'android member'));
+      if (shown) {
+        await page.fill('#playTesterEmail', 'dana');
+        await page.locator('#playTesterSubmit').click();
+        check('an incomplete address is refused with an explanation', (await page.locator('#playTesterErr').textContent()).length > 0 && await page.evaluate(() => !window.__FAKE.calls.some(c => c.table === 'play_testers' && c.op === 'insert')));
+        await page.fill('#playTesterEmail', ' Dana@Gmail.com ');
+        await page.evaluate(() => { location.hash = '#/map'; }); await page.waitForTimeout(300);
+        await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(500);
+        check('a half-filled address survives a redraw', /dana/i.test(await page.inputValue('#playTesterEmail')));
+        await page.locator('#playTesterSubmit').click(); await page.waitForTimeout(300);
+        const r = await page.evaluate(() => ({ sent: window.__FAKE.calls.filter(c => c.table === 'play_testers' && c.op === 'insert').map(c => c.payload.email), text: document.getElementById('playTesterCard').textContent }));
+        check('the address is saved once and confirmed', r.sent.join() === 'dana@gmail.com' && r.text.includes('dana@gmail.com'), JSON.stringify(r));
+        await page.locator('#playTesterClose').click();
+        await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500);
+        check('a closed call stays closed', await page.evaluate(() => document.getElementById('playTesterCard').classList.contains('hidden')));
+      }
+      check(`no uncaught page errors (${who})`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
     // ---------------------------------------------------------------- picking a search result shows it on the map

@@ -46,3 +46,4 @@ migrations_weekly_mystery_2.sql
 migrations_weekly_mystery_notify.sql
 migrations_admin_insights.sql
 migrations_data_retention.sql
+migrations_play_testers.sql

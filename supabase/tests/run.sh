@@ -38,6 +38,8 @@ echo "== direct writes the app still makes"
 run_test tests/test_app_writes.sql
 echo "== data retention"
 run_test tests/test_data_retention.sql
+echo "== play testers"
+run_test tests/test_play_testers.sql
 echo "== admin add landmark"
 run_test tests/test_admin_add_landmark.sql
 echo "== trip partners"
