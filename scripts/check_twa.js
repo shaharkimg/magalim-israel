@@ -101,7 +101,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 check('a privacy policy route exists', app.includes('#/privacy-policy'));
 check('a terms route exists', app.includes('#/terms'));
-for (const p of ['privacy', 'delete-account']) {
+for (const p of ['privacy', 'terms', 'delete-account']) {
   const f = path.join(root, p, 'index.html');
   const body = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
   check(`the public /${p}/ page exists`, body.includes('מגלים'));

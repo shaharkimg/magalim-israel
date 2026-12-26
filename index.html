@@ -245,6 +245,7 @@ button{font-family:inherit;}
 /* ה-CTA יושב בתחתית - אזור האגודל (§11) */
 .auth-bottom{flex:none;display:flex;flex-direction:column;gap:var(--space-2);padding-top:var(--space-4);}
 .auth-switch{margin:0;text-align:center;font-size:15px;color:var(--text-muted);}
+  .auth-legal{font-size:14px;line-height:1.6;color:var(--text-muted);text-align:center;margin:8px 0 0;text-wrap:pretty}.auth-legal a{color:var(--go-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .auth-switch-bottom{margin-top:auto;padding-top:var(--space-4);}
 .auth-link{border:none;background:none;padding:0 2px;min-height:44px;font:inherit;font-weight:700;color:var(--forest);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
 .auth-guest{border:none;background:none;color:var(--text-muted);font-size:14.5px;padding:var(--space-3);cursor:pointer;font-family:inherit;}
@@ -2082,8 +2083,8 @@ input[type=file]{display:none;}
   <div class="full-overlay hidden" id="termsScreen" role="dialog" aria-modal="true" aria-labelledby="termsScreenHeading">
     <button class="sheet-close" id="termsCloseBtn" style="position:absolute;top:16px;left:16px;" aria-label="סגור">✕</button>
     <h1 id="termsScreenHeading" class="overlay-title">תנאי שימוש</h1>
-    <div class="wiz-relaxed-note" style="margin-bottom:16px;"><b>טיוטה</b> — טרם אושרה משפטית, ותוחלף בתוכן סופי לפני השקה רחבה.</div>
-    <p class="t-body">השימוש באפליקציית מגלים כפוף לתנאים כלליים: השירות מוצע כפי שהוא ("as-is"), התוכן נועד למטרות מידע והשראה לטיולים ואינו תחליף לבדיקת תנאי שטח/מזג אוויר/הנחיות רשמיות בזמן אמת, והמשתמשים אחראים לשימוש נכון ובטוח באפליקציה במהלך טיולים בפועל. תנאי שימוש מלאים ומחייבים יפורסמו בהמשך.</p>
+    <p class="t-body">המידע באפליקציה נועד לתכנון ולהשראה, ולא מחליף בדיקה של מזג האוויר, תנאי השטח והנחיות הרשויות. אתם אחראים לבטיחות שלכם בטיול, לתוכן שאתם מעלים ולהתנהגות מכבדת כלפי מטיילים אחרים. השירות מיועד לבני 18 ומעלה.</p>
+    <a class="btn btn-primary btn-block" href="/terms/" style="margin-top:16px;text-decoration:none;">לתנאי השימוש המלאים</a>
   </div>
 
   <div class="full-overlay hidden" id="privacyPolicyScreen" role="dialog" aria-modal="true" aria-labelledby="privacyPolicyScreenHeading">
@@ -2215,6 +2216,7 @@ input[type=file]{display:none;}
         <span id="authSwitchText">עדיין אין לכם חשבון?</span>
         <button type="button" class="auth-link" id="authSwitchBtn">הירשמו</button>
       </p>
+      <p class="auth-legal" id="authLegal">בהרשמה אתם מאשרים שמלאו לכם 18 ומסכימים ל<a href="/terms/" target="_blank" rel="noopener">תנאי השימוש</a>. <a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>
     </div>
 
     <!-- איפוס סיסמה (מנגנון קיים) -->
