@@ -592,6 +592,16 @@
       "source": "/places/xlsx-223/",
       "destination": "/regions/jerusalem/",
       "permanent": true
+    },
+    {
+      "source": "/places/tiuli-150",
+      "destination": "/regions/south/",
+      "permanent": true
+    },
+    {
+      "source": "/places/tiuli-150/",
+      "destination": "/regions/south/",
+      "permanent": true
     }
   ]
 }
