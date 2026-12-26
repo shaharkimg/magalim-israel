@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226e1";
+const APP_VERSION = "20261226f1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -752,7 +752,7 @@ document.addEventListener("click", (e)=>{
       btn.classList.remove("wish-pop"); void btn.offsetWidth; btn.classList.add("wish-pop");
     }
   };
-  if(!requireAuth("רוצה לשמור את המקום לפעם הבאה? צרו חשבון בחינם", run)) return;
+  if(!requireAuth("רוצים לשמור את המקום?", run)) return;
   run();
 }, true);
 
@@ -1651,8 +1651,12 @@ let authCameFromWelcome = false;
 function setAuthMode(mode){
   authMode = mode;
   const signup = mode==="signup";
-  $("authTitle").textContent = signup ? "יוצאים לדרך" : "טוב לראות אתכם שוב";
-  $("authIntroText").textContent = authGateMessage || (signup ? "צרו חשבון והתחילו לגלות את ישראל" : "התחברו כדי להמשיך במסע");
+  // אורח שנעצר בפעולה רואה למה הגיע לכאן (authGateTitle), ולא "טוב לראות אתכם שוב":
+  // לא ידוע אם יש לו חשבון. שורת ההסבר תואמת למצב הטופס, גם אחרי מעבר התחברות/הרשמה.
+  $("authTitle").textContent = authGateTitle || (signup ? "יוצאים לדרך" : "טוב לראות אתכם שוב");
+  $("authIntroText").textContent = authGateMessage
+    || (authGateTitle && (signup ? "צרו חשבון בחינם כדי להמשיך" : "התחברו כדי להמשיך, או הירשמו בחינם"))
+    || (signup ? "צרו חשבון והתחילו לגלות את ישראל" : "התחברו כדי להמשיך במסע");
   $("authSubmit").textContent = signup ? "יצירת חשבון" : "התחברות";
   $("nameField").classList.toggle("hidden", !signup);
   $("forgotPasswordLink").classList.toggle("hidden", signup);
@@ -1764,7 +1768,7 @@ function maybeShowWelcome(){
   if(session) return;
   try{ if(localStorage.getItem(GUEST_CHOICE_KEY)) return; }catch(e){}
   if(sessionStorage.getItem("pendingInviteCode")) return;  // הזמנה מטפלת בעצמה (§9)
-  authGateMessage = null;
+  authGateMessage = null; authGateTitle = null;
   authCameFromWelcome = false;
   setAuthMode("signup");
   $("authCloseBtn").classList.add("hidden");
@@ -1907,12 +1911,14 @@ $("resetPasswordForm").addEventListener("submit", async (e)=>{
 });
 
 let authGateMessage = null;
+let authGateTitle = null;
 let pendingAuthAction = null;
 // דגל שמאפשר לכפתור "אחורה" הפיזי/דפדפן לסגור את מסך ה-auth במקום לנווט/לצאת מהאפליקציה
 // (פער שנמצא ב-audit של Phase 0D - openAuthSheet לא היה מוסיף history entry בכלל).
 let authSheetHistoryPushed = false;
-function openAuthSheet(message, onSuccess){
+function openAuthSheet(message, onSuccess, title){
   authGateMessage = message || null;
+  authGateTitle = title || null;
   pendingAuthAction = onSuccess || null;
   $("authCloseBtn").classList.remove("hidden");
   $("authScreen").classList.remove("hidden");
@@ -1926,15 +1932,15 @@ function openAuthSheet(message, onSuccess){
 }
 function closeAuthSheet(){
   $("authScreen").classList.add("hidden");
-  authGateMessage = null;
+  authGateMessage = null; authGateTitle = null;
   if(authSheetHistoryPushed){
     authSheetHistoryPushed = false;
     history.back();
   }
 }
-function requireAuth(message, onSuccess){
+function requireAuth(title, onSuccess){
   if(session) return true;
-  openAuthSheet(message, onSuccess);
+  openAuthSheet(null, onSuccess, title);
   return false;
 }
 
@@ -1994,7 +2000,7 @@ window.addEventListener("popstate", ()=>{
   if(authSheetHistoryPushed && !$("authScreen").classList.contains("hidden")){
     authSheetHistoryPushed = false;
     $("authScreen").classList.add("hidden");
-    authGateMessage = null;
+    authGateMessage = null; authGateTitle = null;
     return;
   }
   applyRoute();
@@ -2633,7 +2639,7 @@ function inviteErrorMessage(code){
 async function handleInviteCode(code){
   if(!session){
     sessionStorage.setItem("pendingInviteCode", code);
-    openAuthSheet("הוזמנת! צרו חשבון כדי להמשיך");
+    openAuthSheet(null, null, "הוזמנתם להצטרף!");
     $("tabSignup").click();
     return;
   }
@@ -3902,7 +3908,7 @@ function renderMysteryCard(){
   el.classList.remove("hidden");
   const guessBtn = $("mysteryGuessBtn");
   if(guessBtn) guessBtn.onclick = ()=>{
-    if(!requireAuth("כדי לנחש, צרו חשבון בחינם", openMysteryGuess)) return;
+    if(!requireAuth("רוצים לנחש?", openMysteryGuess)) return;
     openMysteryGuess();
   };
   const areaBtn = $("mysteryAreaBtn");
@@ -4775,7 +4781,7 @@ function renderMapSidePanel(){
         renderMapSidePanel();
         if(justAdded) $("panelWishBtn").classList.add("wish-pop");
       };
-      if(!requireAuth("רוצה לשמור את המקום לפעם הבאה? צרו חשבון בחינם", run)) return;
+      if(!requireAuth("רוצים לשמור את המקום?", run)) return;
       run();
     };
     $("panelDetailBtn").onclick = ()=> goToDestination(l.id);
@@ -4863,7 +4869,7 @@ function wireStaticUI(){
     if(myVisits.some(v=>v.landmark_id===l.id)){ goToDestination(l.id); return; }
     // סוגרים את התצוגה המקדימה כדי שלא תישאר עם "כבשתי" ישן אחרי צ'ק-אין מוצלח
     closePreview();
-    if(!requireAuth("כדי לסמן שכבשת את המקום, צרו חשבון בחינם", ()=>startCheckin(l))) return;
+    if(!requireAuth("רוצים לסמן שכבשתם?", ()=>startCheckin(l))) return;
     startCheckin(l);
   };
   $("destPreviewTrip").onclick = (e)=>{
@@ -4884,7 +4890,7 @@ function wireStaticUI(){
       }
       renderProfile();
     };
-    if(!requireAuth("רוצה לשמור את המקום לפעם הבאה? צרו חשבון בחינם", run)) return;
+    if(!requireAuth("רוצים לשמור את המקום?", run)) return;
     run();
   };
   wireSingleSelectChips("durationChips", "duration");
@@ -5615,11 +5621,11 @@ function openDetail(id){
     if(justAdded) $("wishBtn").classList.add("wish-pop");
   };
   $("wishBtn").onclick = ()=>{
-    if(!requireAuth("רוצה לשמור את המקום לפעם הבאה? צרו חשבון בחינם", toggleWish)) return;
+    if(!requireAuth("רוצים לשמור את המקום?", toggleWish)) return;
     toggleWish();
   };
   if(!visitedEntry) $("checkinBtn").onclick=()=>{
-    if(!requireAuth("כדי לסמן שכבשת את המקום, צרו חשבון בחינם", ()=>startCheckin(l))) return;
+    if(!requireAuth("רוצים לסמן שכבשתם?", ()=>startCheckin(l))) return;
     startCheckin(l);
   };
   const reviewBtn = $("detailReviewBtn");
@@ -7144,7 +7150,7 @@ async function renderTripPartnersBox(landmarkId){
   const wirePost = ()=>{
     const b = $("tripBoxPostBtn");
     if(b) b.onclick = ()=>{
-      if(!requireAuth("כדי לפרסם הצעה לשותף, צרו חשבון בחינם", ()=>openTripPostSheet(landmarkId))) return;
+      if(!requireAuth("מחפשים שותפים לטיול?", ()=>openTripPostSheet(landmarkId))) return;
       openTripPostSheet(landmarkId);
     };
   };
@@ -7176,7 +7182,7 @@ async function renderHomeTrips(){
   if(!session){
     box.innerHTML = homeTripsEmptyHtml("התחברו כדי לראות מי מחפש שותפים, או לפרסם טיול משלכם.", "homeTripsAuthCta", "התחברות");
     const cta = $("homeTripsAuthCta");
-    if(cta) cta.onclick = ()=> requireAuth("צרו חשבון בחינם כדי למצוא שותפים לטיול", renderHomeTrips);
+    if(cta) cta.onclick = ()=> requireAuth("מחפשים שותפים לטיול?", renderHomeTrips);
     return;
   }
   try{
@@ -7224,7 +7230,7 @@ function renderTripPostResults(){
   box.querySelectorAll(".trip-result").forEach(b=> b.onclick = ()=> setTripPostLandmark(b.dataset.id));
 }
 function openTripPostSheet(landmarkId){
-  if(!requireAuth("כדי לפרסם הצעה לשותף, צרו חשבון בחינם", ()=>openTripPostSheet(landmarkId))) return;
+  if(!requireAuth("מחפשים שותפים לטיול?", ()=>openTripPostSheet(landmarkId))) return;
   setTripPostLandmark(landmarkId);
   const dateEl = $("tripPostDate");
   dateEl.min = tripTodayIso(0); dateEl.max = tripTodayIso(180);
@@ -7264,7 +7270,7 @@ async function submitTripPost(){
 }
 let tripJoinState = null;
 function openTripJoinSheet(post, reload){
-  if(!requireAuth("כדי לבקש להצטרף, צרו חשבון בחינם", ()=>openTripJoinSheet(post, reload))) return;
+  if(!requireAuth("רוצים להצטרף לטיול?", ()=>openTripJoinSheet(post, reload))) return;
   tripJoinState = { post, reload };
   const l = lmById[post.landmark_id];
   $("tripJoinSub").textContent = (post.poster_name||"המפרסם/ת")+" יראה את הבקשה ויחליט. "+(l?l.name+" · ":"")+tripDateLabel(post.trip_date);
@@ -7291,7 +7297,7 @@ async function submitTripJoin(){
   }
 }
 async function openTripManageSheet(){
-  if(!requireAuth("התחברו כדי לנהל הצעות לטיול", openTripManageSheet)) return;
+  if(!requireAuth("רוצים לנהל הצעות לטיול?", openTripManageSheet)) return;
   openSheet("tripManageSheet","tripManageScrim");
   const body = $("tripManageBody");
   body.innerHTML = `<p class="t-caption">טוענים…</p>`;
