@@ -14,15 +14,14 @@ const path = require('path');
 const dns = require('dns').promises;
 
 const root = path.join(__dirname, '..');
-const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const twa = JSON.parse(fs.readFileSync(path.join(root, 'twa/twa-manifest.json'), 'utf8'));
 const localManifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const localLinks = JSON.parse(fs.readFileSync(path.join(root, '.well-known/assetlinks.json'), 'utf8'));
 
 const arg = (process.argv[2] || '').replace(/\/$/, '');
 const host = arg.replace(/^https?:\/\//, '')
-  || (app.match(/const SITE_HOST = "([^"]+)"/) || [])[1]
-  || twa.host;
+  || twa.host;   // the address the Android app opens; it must answer without a redirect
+const apex = host.replace(/^www\./, '');
 // an explicit http:// argument is honoured so the script can be exercised against a
 // local static server; anything else is https, which is what production must be
 const base = /^http:\/\//.test(arg) ? arg : 'https://' + host;
@@ -52,7 +51,7 @@ const get = async url => {
   // registrar looks identical from the browser to one that was never configured.
   console.log('0. DNS');
   try {
-    const ns = (await dns.resolveNs(host)).map(n => n.toLowerCase()).sort();
+    const ns = (await dns.resolveNs(apex)).map(n => n.toLowerCase()).sort();
     console.log(`        nameservers: ${ns.join(', ')}`);
     const onVercel = ns.some(n => /vercel-dns/.test(n));
     if (onVercel) check('delegated to Vercel DNS', true);
@@ -61,13 +60,13 @@ const get = async url => {
     warn('no nameservers found for the domain', e.code || e.message);
   }
   try {
-    const a = await dns.resolve4(host);
+    const a = await dns.resolve4(apex);
     console.log(`        A records: ${a.join(', ')}`);
   } catch (e) {
     warn('the domain does not resolve to an address yet', e.code || e.message);
   }
   try {
-    const wwwA = await dns.resolve('www.' + host, 'A').catch(() => dns.resolveCname('www.' + host));
+    const wwwA = await dns.resolve('www.' + apex, 'A').catch(() => dns.resolveCname('www.' + apex));
     console.log(`        www: ${[].concat(wwwA).join(', ')}`);
   } catch (e) {
     console.log(`        www: ${e.code || 'not set'}`);

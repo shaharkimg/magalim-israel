@@ -36,9 +36,10 @@ npx serve .
 
 ### מעבר דומיין
 
-הדומיין הרשמי הוא `megalim-israel.co.il`. בריפו הוא מופיע ב-`SITE_HOST` שב-`app.js`
-(מוטבע על תמונת-השיתוף) וב-`twa/twa-manifest.json`; `node scripts/check_twa.js` מוודא
-שהשניים מסכימים ושלא נשארה כתובת ישנה.
+הדומיין הרשמי הוא `megalim-israel.co.il`, והאתר מוגש מ-`www.megalim-israel.co.il` (הכתובת
+הקצרה מפנה אליו). בריפו הכתובת הקצרה מופיעה ב-`SITE_HOST` שב-`app.js` (מוטבעת על
+תמונת-השיתוף), וכתובת ה-www ב-`twa/twa-manifest.json`, כי אנדרואיד לא מקבל הפניה באימות
+האפליקציה. `node scripts/check_twa.js` מוודא שהשתיים מסכימות ושלא נשארה כתובת ישנה.
 
 **מקום אחד מחוץ לריפו שובר התחברות אם לא מעדכנים אותו:**
 Supabase ← Authentication ← URL Configuration — Site URL ו-Redirect URLs.

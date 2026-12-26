@@ -58,7 +58,12 @@ check('iconUrl is on the declared host', hostOf(twa.iconUrl) === twa.host);
 // another, and the only symptom is a URL bar that should not be there.
 const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const siteHost = (appSrc.match(/const SITE_HOST = "([^"]+)"/) || [])[1];
-check('app.js SITE_HOST matches the packaged host', siteHost === twa.host, `${siteHost} vs ${twa.host}`);
+// SITE_HOST is the short address printed on share images. The site itself is served from www
+// (the short address redirects there), and Android does not follow a redirect when it
+// verifies assetlinks.json, so the packaged host has to be the www one.
+check('the packaged host is the www address of SITE_HOST', !!siteHost && twa.host === 'www.' + siteHost, `${twa.host} vs www.${siteHost}`);
+const canonical = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+check('the packaged host is the canonical host of the site', hostOf(canonical) === twa.host, `${hostOf(canonical)} vs ${twa.host}`);
 
 const stale = [];
 for (const f of ['app.js', 'index.html', 'manifest.json', 'README.md', 'docs/ANDROID-TWA.md', 'twa/twa-manifest.json']) {
