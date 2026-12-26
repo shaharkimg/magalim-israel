@@ -45,12 +45,12 @@ node scripts/check_live.js
 ```
 Expected output: All checks pass (green status)
 
-### 2. Fix Vercel Production Domain
-**Current Issue**: www is set as Production host instead of apex domain
+### 2. Vercel Production Domain
+The site is served from www, and the Android app (`twa/twa-manifest.json`) is packaged for it.
 
 Vercel Dashboard → Settings → Domains:
-- Set `megalim-israel.co.il` (without www) as **Primary** domain
-- Ensure `www.megalim-israel.co.il` redirects to apex
+- Keep `www.megalim-israel.co.il` as **Primary** domain
+- Keep `megalim-israel.co.il` (without www) redirecting to www
 
 ### 3. Update Supabase Configuration
 Supabase → Authentication → Providers → Redirect URLs:

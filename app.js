@@ -5,8 +5,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
 const APP_VERSION = "20261226k1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
-// הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
-// ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
+// הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. האתר עצמו מוגש מ-www (הכתובת
+// הקצרה מפנה אליו), וזה ה-host שב-twa-manifest.json. scripts/check_twa.js מוודא ששניהם אותו דומיין.
 const SITE_HOST = "megalim-israel.co.il";
 // רישום Service Worker - app-shell בלבד, network-first (ראו sw.js). Fire-and-forget,
 // לא חוסם את טעינת הנתונים ב-bootPublic(). CACHE_VERSION בתוך sw.js חייב להתעדכן יחד
