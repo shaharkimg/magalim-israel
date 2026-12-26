@@ -16,6 +16,9 @@ globalThis.REGIONS = { north:'צפון', south:'דרום' };
 globalThis.myVisits = [];
 globalThis.session = null;
 globalThis.userLoc = null;
+globalThis.myProfile = null;
+globalThis.DURATION_BUCKETS = { short:h=>h<=1, medium:h=>h>1&&h<=3, half:h=>h>3&&h<=6, full:h=>h>6 };
+globalThis.estimateHours = l => l.distanceKm ? l.distanceKm/3.2 : 1.5;
 globalThis.haversine = (a,b,c,d) => Math.abs(a-c)*111 + Math.abs(b-d)*90;
 globalThis.estimateDriveMinutes = km => Math.round(km*1.4);
 globalThis.regionDiscoveryPct = r => {
@@ -87,6 +90,26 @@ delete other.stockPhotoUrl;
 globalThis.lmById.far_trek.stockPhotoUrl = 'https://x/p.jpg';
 check('a poor match does not win because of its photo', rec().landmark.id === plain.id, rec().landmark.name);
 delete globalThis.lmById.far_trek.stockPhotoUrl;
+
+console.log('\n6c. travel style chosen in the profile drives the recommendation');
+globalThis.myVisits = []; globalThis.userLoc = null;
+const withPrefs = p => { globalThis.myProfile = { travel_preferences: p }; const x = rec(); globalThis.myProfile = null; return x; };
+r = withPrefs({ interests:['viewpoints'] });
+check('chosen interest wins and is the first reason', r.landmark.id === 'viewpoint' && r.reasons[0].includes('תצפית'), r.landmark.name + ' | ' + r.reasons.join(' · '));
+r = withPrefs({ interests:['water'] });
+check('a different interest changes the pick', r.landmark.id === 'near_water', r.landmark.name);
+r = withPrefs({ difficulty:'extreme' });
+check('chosen difficulty changes the pick', r.landmark.id === 'far_trek', r.landmark.name);
+globalThis.lmById.mid_hike.accessible = true;
+r = withPrefs({ interests:['water'], amenities:['accessible'] });
+check('accessibility is a requirement, not a bonus', r.landmark.id === 'mid_hike', r.landmark.name);
+delete globalThis.lmById.mid_hike.accessible;
+check('an impossible requirement still gives a recommendation', !!withPrefs({ amenities:['dogs'] }));
+globalThis.userLoc = {lat:31.00, lon:35.00};
+r = withPrefs({ interests:['water'], distance:'30' });
+check('driving distance is respected', r.landmark.id === 'far_trek', r.landmark.name);
+globalThis.userLoc = null;
+check('empty or broken preferences are harmless', !!withPrefs({}) && !!withPrefs({ interests:'x', duration:'zz', distance:'q' }));
 
 console.log('\n7. everything visited — no fabricated recommendation');
 globalThis.myVisits = globalThis.LANDMARKS.map(l => ({landmark_id:l.id}));

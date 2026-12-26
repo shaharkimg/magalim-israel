@@ -671,6 +671,13 @@ button{font-family:inherit;}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
 .btn-block{width:100%;}
 .full-overlay > .btn-block{flex:none;}
+.avatar-edit-row{display:flex;align-items:center;gap:var(--space-4);flex:none;margin-bottom:var(--space-5);}
+#editProfileScreen{padding-bottom:0;scroll-padding-bottom:110px;}
+.edit-save-bar{position:sticky;bottom:0;z-index:2;flex:none;margin:auto calc(var(--space-5) * -1) 0;
+  padding:var(--space-3) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-4));background:var(--bg);border-top:1px solid var(--rule);}
+/* האישור נפתח גם מתוך מסכים מלאים (z-index 1200), ולכן חייב להיות מעליהם */
+#confirmScrim{z-index:1290;}
+#confirmSheet{z-index:1291;}
 /* .btn-sm מוגדר בראש הקובץ ו-.btn (flex:1) אחריו, כך שכפתור קטן נמתח לכל השורה - הספציפיות מכריעה */
 .btn.btn-sm{flex:none;}
 .btn.btn-sm.btn-block{width:100%;}
@@ -873,7 +880,10 @@ button{font-family:inherit;}
 .seg.adm-tabs{flex:none;margin-bottom:var(--space-2);position:sticky;top:calc(var(--space-5) * -1);z-index:3;box-shadow:0 0 0 6px var(--bg);}
 .admin-screen > *{flex-shrink:0;}
 .adm-user .admin-user-sub.adm-when{white-space:normal;}
-.adm-tabs button{font-size:13.5px;min-height:42px;white-space:nowrap;padding-inline:4px;}
+.adm-tabs button{font-size:13.5px;min-height:42px;white-space:nowrap;padding-inline:4px;flex:1 0 auto;}
+@media (max-width:389px){ .seg.adm-tabs{overflow-x:auto;scrollbar-width:none;} .seg.adm-tabs::-webkit-scrollbar{display:none;} .adm-tabs button{padding-inline:7px;} }
+.adm-past{margin-top:var(--space-4);}
+.adm-past > summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;}
 .adm-notice{display:flex;gap:var(--space-2);align-items:flex-start;background:color-mix(in srgb, var(--warn) 14%, transparent);border-radius:var(--radius-input);padding:var(--space-3);font-size:14px;line-height:1.55;margin-top:var(--space-3);}
 .adm-notice .ui-ic{color:var(--warn);opacity:1;margin-top:3px;}
 .adm-notice code{font-size:12.5px;background:var(--bg-sunk);padding:1px 5px;border-radius:5px;}
@@ -940,7 +950,7 @@ button{font-family:inherit;}
 .adm-user-filters{gap:6px;}
 .adm-user-filters .chip{min-height:36px;padding:4px 12px;font-size:13.5px;}
 .adm-chip-n{font-variant-numeric:tabular-nums;opacity:.75;font-weight:500;}
-.adm-users-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);}
+.adm-users-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);}
 .adm-sort{display:flex;align-items:center;gap:var(--space-2);font-size:13.5px;color:var(--text-muted);}
 .adm-sort select{min-height:40px;padding:6px 10px;width:auto;font-size:14px;}
 .adm-users-count{font-size:12.5px;color:var(--text-muted);margin:var(--space-3) 0 var(--space-1);}
@@ -1858,12 +1868,13 @@ input[type=file]{display:none;}
       <span id="admUpdatedAt" aria-live="polite">טוען נתונים…</span>
       <button type="button" class="btn btn-ghost btn-sm" id="admRefreshBtn">רענון</button>
     </div>
-    <!-- ארבעה מדורים: שימוש (האם משתמשים באמת), משתמשים (שורה לכל אחד), תוכן ומערכת, והגדרות.
+    <!-- חמישה מדורים: שימוש (האם משתמשים באמת), משתמשים (שורה לכל אחד), תוכן ומערכת, הוספה (חידה ויעד), והגדרות.
          הנתונים מגיעים מ-get_admin_insights / get_admin_users_activity (migrations_admin_insights.sql). -->
     <div class="seg adm-tabs" id="admTabs" role="tablist" aria-label="מדורי לוח הניהול">
       <button type="button" role="tab" id="admTabUsage" aria-controls="admPanelUsage" aria-selected="true" class="active" data-adm-tab="Usage">שימוש</button>
       <button type="button" role="tab" id="admTabUsers" aria-controls="admPanelUsers" aria-selected="false" data-adm-tab="Users">משתמשים</button>
       <button type="button" role="tab" id="admTabContent" aria-controls="admPanelContent" aria-selected="false" data-adm-tab="Content">תוכן ומערכת</button>
+      <button type="button" role="tab" id="admTabAdd" aria-controls="admPanelAdd" aria-selected="false" data-adm-tab="Add">הוספה</button>
       <button type="button" role="tab" id="admTabSettings" aria-controls="admPanelSettings" aria-selected="false" data-adm-tab="Settings">הגדרות</button>
     </div>
 
@@ -1918,24 +1929,33 @@ input[type=file]{display:none;}
       <div id="admTotals"></div>
       <div class="section-head"><h2>בריאות המערכת ופניות</h2></div>
       <div id="admHealth"></div>
+      <div id="admUserReports"></div>
     </section>
 
-    <section class="adm-panel hidden" id="admPanelSettings" role="tabpanel" aria-labelledby="admTabSettings">
-    <div class="section-head"><h2>הגדרות הרשמה</h2></div>
-    <div class="privacy-toggle-row" style="margin-bottom:10px;">
-      <span>הרשמה פתוחה</span>
-      <label class="switch"><input type="checkbox" id="admRegEnabled" aria-label="הרשמה פתוחה"><span class="track"></span></label>
-    </div>
-    <div class="privacy-toggle-row" style="margin-bottom:14px;">
-      <span>הרשמה בהזמנה בלבד</span>
-      <label class="switch"><input type="checkbox" id="admInviteOnly" aria-label="הרשמה בהזמנה בלבד"><span class="track"></span></label>
-    </div>
-    <label class="field-label">מגבלת משתמשים (ריק = ללא הגבלה)</label>
-    <input class="text-input" type="number" min="0" id="admMaxUsers" aria-label="מגבלת משתמשים" placeholder="ללא הגבלה" style="margin-bottom:12px;">
-    <label class="field-label">הזמנות ברירת מחדל למשתמש</label>
-    <input class="text-input" type="number" min="0" id="admDefaultInvites" aria-label="הזמנות ברירת מחדל למשתמש" style="margin-bottom:16px;">
-    <button class="btn btn-primary btn-block" id="admSaveBtn">שמירת הגדרות</button>
-    <div class="auth-note" id="admSaveNote" style="margin-top:10px;"></div>
+    <section class="adm-panel hidden" id="admPanelAdd" role="tabpanel" aria-labelledby="admTabAdd">
+    <div class="section-head"><h2>החידה השבועית</h2></div>
+    <p class="t-caption" style="margin:0 0 10px;">מתפרסמת בכל שישי ב-8:00. רמז נוסף נפתח בראשון ב-8:00, ואזור על המפה בשלישי ב-8:00. אפשר לערוך או למחוק חידה עד שהיא מתפרסמת.</p>
+    <div id="admMysteryList"></div>
+    <form id="admMysteryForm" novalidate style="margin-top:12px;">
+      <label class="field-label" for="admMysteryDate">יום שישי</label>
+      <input class="text-input" type="date" id="admMysteryDate" style="margin-bottom:12px;">
+      <div class="field-label" id="admMysteryAnswerLabel">התשובה (יעד)</div>
+      <div class="trip-picked hidden" id="admMysteryPicked">
+        <span class="trip-picked-name" id="admMysteryPickedName"></span>
+        <button class="trip-link" id="admMysteryChange" type="button">שינוי</button>
+      </div>
+      <div id="admMysterySearchBox">
+        <input class="text-input" type="search" id="admMysterySearch" aria-labelledby="admMysteryAnswerLabel" autocomplete="off" placeholder="חיפוש יעד">
+        <div class="trip-results" id="admMysteryResults" aria-label="תוצאות חיפוש"></div>
+      </div>
+      <label class="field-label" for="admMysteryRiddle" style="margin-top:12px;">החידה</label>
+      <textarea class="text-input" id="admMysteryRiddle" rows="3" maxlength="500" style="resize:vertical;margin-bottom:12px;"></textarea>
+      <label class="field-label" for="admMysteryHint">רמז נוסף (נפתח בראשון, לא חובה)</label>
+      <input class="text-input" type="text" id="admMysteryHint" maxlength="300" style="margin-bottom:16px;">
+      <button type="submit" class="btn btn-primary btn-block" id="admMysterySubmit">שמירת החידה</button>
+      <div class="auth-note" id="admMysteryNote" style="margin-top:10px;"></div>
+    </form>
+    <details class="adm-past hidden" id="admMysteryPast"><summary></summary><div></div></details>
     <div class="section-head"><h2>הוספת יעד</h2></div>
     <form id="admAddLmForm" novalidate>
       <label class="field-label" for="admLmName">שם היעד</label>
@@ -1966,28 +1986,27 @@ input[type=file]{display:none;}
       <button type="submit" class="btn btn-primary btn-block" id="admLmSubmit">הוספת היעד</button>
       <div class="auth-note" id="admLmNote" style="margin-top:10px;"></div>
     </form>
-    <div class="section-head"><h2>החידה השבועית</h2></div>
-    <p class="t-caption" style="margin:0 0 10px;">מתפרסמת בכל שישי ב-8:00. רמז נוסף נפתח בראשון ב-8:00, ואזור על המפה בשלישי ב-8:00. אפשר לערוך או למחוק חידה עד שהיא מתפרסמת.</p>
-    <div id="admMysteryList"></div>
-    <form id="admMysteryForm" novalidate style="margin-top:12px;">
-      <label class="field-label" for="admMysteryDate">יום שישי</label>
-      <input class="text-input" type="date" id="admMysteryDate" style="margin-bottom:12px;">
-      <div class="field-label" id="admMysteryAnswerLabel">התשובה (יעד)</div>
-      <div class="trip-picked hidden" id="admMysteryPicked">
-        <span class="trip-picked-name" id="admMysteryPickedName"></span>
-        <button class="trip-link" id="admMysteryChange" type="button">שינוי</button>
-      </div>
-      <div id="admMysterySearchBox">
-        <input class="text-input" type="search" id="admMysterySearch" aria-labelledby="admMysteryAnswerLabel" autocomplete="off" placeholder="חיפוש יעד">
-        <div class="trip-results" id="admMysteryResults" aria-label="תוצאות חיפוש"></div>
-      </div>
-      <label class="field-label" for="admMysteryRiddle" style="margin-top:12px;">החידה</label>
-      <textarea class="text-input" id="admMysteryRiddle" rows="3" maxlength="500" style="resize:vertical;margin-bottom:12px;"></textarea>
-      <label class="field-label" for="admMysteryHint">רמז נוסף (נפתח בראשון, לא חובה)</label>
-      <input class="text-input" type="text" id="admMysteryHint" maxlength="300" style="margin-bottom:16px;">
-      <button type="submit" class="btn btn-primary btn-block" id="admMysterySubmit">שמירת החידה</button>
-      <div class="auth-note" id="admMysteryNote" style="margin-top:10px;"></div>
-    </form>
+    </section>
+
+    <section class="adm-panel hidden" id="admPanelSettings" role="tabpanel" aria-labelledby="admTabSettings">
+    <div class="section-head"><h2>הגדרות הרשמה</h2></div>
+    <div id="admSettingsError"></div>
+    <div id="admSettingsFields">
+    <div class="privacy-toggle-row" style="margin-bottom:10px;">
+      <span>הרשמה פתוחה</span>
+      <label class="switch"><input type="checkbox" id="admRegEnabled" aria-label="הרשמה פתוחה"><span class="track"></span></label>
+    </div>
+    <div class="privacy-toggle-row" style="margin-bottom:14px;">
+      <span>הרשמה בהזמנה בלבד</span>
+      <label class="switch"><input type="checkbox" id="admInviteOnly" aria-label="הרשמה בהזמנה בלבד"><span class="track"></span></label>
+    </div>
+    <label class="field-label">מגבלת משתמשים (ריק = ללא הגבלה)</label>
+    <input class="text-input" type="number" min="0" id="admMaxUsers" aria-label="מגבלת משתמשים" placeholder="ללא הגבלה" style="margin-bottom:12px;">
+    <label class="field-label">הזמנות ברירת מחדל למשתמש</label>
+    <input class="text-input" type="number" min="0" id="admDefaultInvites" aria-label="הזמנות ברירת מחדל למשתמש" style="margin-bottom:16px;">
+    <button class="btn btn-primary btn-block" id="admSaveBtn">שמירת הגדרות</button>
+    <div class="auth-note" id="admSaveNote" style="margin-top:10px;"></div>
+    </div>
     </section>
   </div>
 
@@ -2006,6 +2025,7 @@ input[type=file]{display:none;}
       <input type="text" class="text-input" id="editNameInput" aria-label="השם שלך" maxlength="40" placeholder="איך לקרוא לך?">
     </div>
     <div class="section-head" style="margin-top:20px;"><h2>סגנון הטיולים שלי</h2></div>
+    <p class="t-caption" style="margin:0 0 var(--space-4);">לפי הבחירות האלה נמליץ לכם על יעדים במסך הבית.</p>
     <div class="filter-group"><h3>בדרך כלל אני מטייל/ת עם</h3><div class="chip-row" id="prefCompany">
       <button type="button" class="chip" data-id="solo">לבד</button>
       <button type="button" class="chip" data-id="couple">זוגי</button>
@@ -2030,7 +2050,7 @@ input[type=file]{display:none;}
       <button type="button" class="chip" data-id="full">יום שלם</button>
     </div></div>
     <div class="filter-group"><h3>מרחק נסיעה שאני מוכן/ה לנסוע</h3><div class="chip-row" id="prefDistance">
-      <button type="button" class="chip" data-id="near">קרוב</button>
+      <button type="button" class="chip" data-id="near">עד 20 דקות</button>
       <button type="button" class="chip" data-id="30">עד 30 דקות</button>
       <button type="button" class="chip" data-id="60">עד שעה</button>
       <button type="button" class="chip" data-id="90">עד שעה וחצי</button>
@@ -2043,7 +2063,7 @@ input[type=file]{display:none;}
       <button type="button" class="chip" data-id="free">חינם בלבד</button>
       <button type="button" class="chip" data-id="dogs">מתאים לכלבים</button>
     </div></div>
-    <button class="btn btn-primary btn-block" id="saveProfileBtn" style="margin:20px 0 30px;">שמירה</button>
+    <div class="edit-save-bar"><button class="btn btn-primary btn-block" id="saveProfileBtn">שמירה</button></div>
   </div>
 
   <div class="full-overlay hidden" id="notificationsScreen" role="dialog" aria-modal="true" aria-labelledby="notificationsScreenHeading">
@@ -2966,6 +2986,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226i1"></script>
+<script type="module" src="./app.js?v=20261226j1"></script>
 </body>
 </html>
