@@ -26,6 +26,7 @@ const args = process.argv.slice(2);
 const argVal = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const OUT = path.resolve(argVal('--out') || root);
 const FROM = argVal('--from');
+const STOCK = argVal('--stock');   // JSON: { landmark_id: [{photo_url, credit}, ...] } - לבנייה בלי רשת
 
 // Labels mirror app.js (CATEGORIES, REGIONS, DIFF_TIERS, SEASON_LABEL).
 const CATEGORIES = {
@@ -76,6 +77,28 @@ async function fetchRows() {
   return rows;
 }
 
+// תמונות-המקור הנוספות (public.landmark_stock_photos) - ה-hero עצמו נשאר ב-landmarks,
+// וכאן רק מה שמצטרף אליו בגלריה. קריאה ציבורית, אותו anon key.
+async function fetchStockPhotos() {
+  const cfg = fs.readFileSync(path.join(root, 'config.js'), 'utf8');
+  const url = (cfg.match(/SUPABASE_URL = "([^"]+)"/) || [])[1];
+  const key = (cfg.match(/SUPABASE_ANON_KEY = "([^"]+)"/) || [])[1];
+  if (!url || !key) throw new Error('SUPABASE_URL / SUPABASE_ANON_KEY not found in config.js');
+  const rows = [], PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const res = await fetch(`${url}/rest/v1/landmark_stock_photos?select=landmark_id,photo_url,credit,sort_order&order=landmark_id,sort_order,created_at`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Range: `${from}-${from + PAGE - 1}` },
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
+    const page = await res.json();
+    rows.push(...page);
+    if (page.length < PAGE) break;
+  }
+  const by = {};
+  for (const r of rows) if (r && r.landmark_id && r.photo_url) (by[r.landmark_id] = by[r.landmark_id] || []).push(r);
+  return by;
+}
+
 function normalize(rows) {
   const out = [], seen = new Set();
   for (const r of rows) {
@@ -115,6 +138,13 @@ figure{margin:0 -16px 20px;position:relative}
 figure img{width:100%;height:min(56vh,460px);object-fit:cover;display:block;background:var(--deep)}
 figcaption{font-size:12.5px;color:var(--muted);margin:6px 16px 0}
 @media (min-width:792px){figure{margin:0 0 20px}figure img{border-radius:24px}figcaption{margin-inline:0}}
+/* גלריה: תמונות-מקור נוספות מתחת ל-hero. רצועת גלילה אופקית בטלפון, רשת במסך רחב -
+   בלי JS, כדי שהדף יישאר HTML סטטי שגוגל קורא במלואו. */
+.gallery{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 20px;padding:0 16px;-webkit-overflow-scrolling:touch}
+.gallery figure{margin:0;scroll-snap-align:start}
+.gallery figure img{height:min(34vh,260px);border-radius:16px}
+.gallery figcaption{margin:6px 0 0}
+@media (min-width:792px){.gallery{grid-auto-flow:row;grid-template-columns:repeat(2,1fr);grid-auto-columns:auto;overflow:visible;margin:0 0 20px;padding:0}}
 .lead{font-size:18.5px;line-height:1.7}
 .facts{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;background:var(--surface);border-radius:var(--radius);padding:18px;margin:20px 0}
 .facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:700}
@@ -184,6 +214,7 @@ function placePage(l, all) {
   const cat = CATEGORIES[l.category] || 'יעד טיול';
   const region = REGIONS[l.region], regionIn = REGION_IN[l.region];
   const photo = safeUrl(l.stock_photo_url);
+  const gallery = (l.gallery || []).filter(g => g && safeUrl(g.photo_url) && safeUrl(g.photo_url) !== photo);
   const official = safeUrl(l.official_url);
   const km = Number(l.distance_km);
   const free = l.price_type !== 'paid';
@@ -218,6 +249,7 @@ function placePage(l, all) {
 <h1>${esc(l.name)}</h1>
 <ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
 ${photo ? `<figure><img src="${esc(photo)}" alt="${esc(l.name)}" loading="eager" decoding="async">${l.stock_photo_credit ? `<figcaption>צילום: ${esc(l.stock_photo_credit)}</figcaption>` : ''}</figure>` : ''}
+${gallery.length ? `<div class="gallery">${gallery.map(g => `<figure><img src="${esc(safeUrl(g.photo_url))}" alt="${esc(l.name)}" loading="lazy" decoding="async"><figcaption>צילום: ${esc(g.credit || '')}</figcaption></figure>`).join('')}</div>` : ''}
 <p class="lead">${esc(descText)}</p>
 <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
 <div class="actions">
@@ -301,6 +333,11 @@ function writeFile(rel, content) {
 async function main() {
   const raw = FROM ? JSON.parse(fs.readFileSync(FROM, 'utf8')) : await fetchRows();
   const all = normalize(Array.isArray(raw) ? raw : []);
+  // תמונות-הגלריה הן תוספת, לא תנאי: אם המשיכה נכשלת בונים בדיוק כמו קודם, עם ה-hero בלבד.
+  let stock = {};
+  try { stock = STOCK ? JSON.parse(fs.readFileSync(STOCK, 'utf8')) : (FROM ? {} : await fetchStockPhotos()); }
+  catch (e) { console.warn(`תמונות-גלריה לא נמשכו (${e.message || e}) - בונים בלעדיהן`); }
+  for (const l of all) l.gallery = stock[l.id] || [];
   if (all.length < MIN_ROWS && !args.includes('--allow-few')) {
     throw new Error(`only ${all.length} valid landmarks (expected at least ${MIN_ROWS}) — refusing to overwrite the pages`);
   }

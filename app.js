@@ -5926,21 +5926,42 @@ async function renderPhotoGallery(id){
   const box = $("photoGalleryBox");
   if(!box) return;
   try{
-    const { data, error } = await supabase.rpc("get_landmark_photo_gallery", { p_landmark_id:id, p_limit:24 });
-    if(error) throw error;
+    // שני מקורות, שתי רצועות, לייטבוקס אחד: תמונות-מטיילים (landmark_photos, דרך ה-RPC
+    // שלא חושף מי צילם) ותמונות-מקור (landmark_stock_photos - נתוני-ייחוס ציבוריים עם
+    // קרדיט חובה). רצועת תמונות-המקור מוצגת רק כשיש *יותר* מה-hero, אחרת היא רק תחזור
+    // על התמונה שכבר פתוחה בראש העמוד.
+    const l = lmById[id];
+    const [comm, stock] = await Promise.all([
+      supabase.rpc("get_landmark_photo_gallery", { p_landmark_id:id, p_limit:24 }),
+      supabase.from("landmark_stock_photos").select("photo_url,credit").eq("landmark_id", id)
+        .order("sort_order", { ascending:true }).order("created_at", { ascending:true }).limit(24),
+    ]);
     if(!box.isConnected) return;
-    const photos = (data||[]).filter(r=>r.photo_url);
-    if(!photos.length){ box.innerHTML = ""; return; }
-    // גלריה קומפקטית: עד ארבע תמונות, ואריח "+N" שפותח את השאר באותו lightbox
-    const SHOW = 4, extra = photos.length - SHOW;
-    box.innerHTML = `<div class="photo-gallery">
-      <div class="photo-gallery-title">${uiIcon("camera",13)} תמונות מהמטיילים · ${photos.length}</div>
-      <div class="photo-gallery-strip">` +
-      photos.slice(0, SHOW).map((p,i)=>`<button type="button" class="photo-gallery-thumb" data-idx="${i}" aria-label="תמונה ${i+1} מתוך ${photos.length}"><img src="${safeUrl(p.photo_url)}" loading="lazy" alt=""></button>`).join("") +
-      (extra > 0 ? `<button type="button" class="photo-gallery-thumb photo-gallery-more" data-idx="${SHOW}" aria-label="עוד ${extra} תמונות"><span class="ltr">+${extra}</span></button>` : "") +
-      `</div></div>`;
+    const mine = (comm.error ? [] : (comm.data||[])).filter(r=>r.photo_url)
+      .map(r=>({ url:r.photo_url, credit:"" }));
+    const extras = (stock.error ? [] : (stock.data||[])).filter(r=>r.photo_url)
+      .map(r=>({ url:r.photo_url, credit:r.credit||"" }));
+    const source = [];
+    if(extras.length && l && l.stockPhotoUrl) source.push({ url:l.stockPhotoUrl, credit:l.stockPhotoCredit||"" });
+    extras.forEach(e=>{ if(!source.some(s=>s.url===e.url)) source.push(e); });
+
+    const all = mine.concat(source);
+    if(!all.length){ box.innerHTML = ""; return; }
+    // רצועה קומפקטית: עד ארבע תמונות, ואריח "+N" שפותח את השאר באותו lightbox
+    const strip = (items, offset, title) => {
+      if(!items.length) return "";
+      const SHOW = 4, extra = items.length - SHOW;
+      return `<div class="photo-gallery">
+        <div class="photo-gallery-title">${title} · ${items.length}</div>
+        <div class="photo-gallery-strip">` +
+        items.slice(0, SHOW).map((p,i)=>`<button type="button" class="photo-gallery-thumb" data-idx="${offset+i}" aria-label="תמונה ${i+1} מתוך ${items.length}"><img src="${safeUrl(p.url)}" loading="lazy" alt=""></button>`).join("") +
+        (extra > 0 ? `<button type="button" class="photo-gallery-thumb photo-gallery-more" data-idx="${offset+SHOW}" aria-label="עוד ${extra} תמונות"><span class="ltr">+${extra}</span></button>` : "") +
+        `</div></div>`;
+    };
+    box.innerHTML = strip(mine, 0, `${uiIcon("camera",13)} תמונות מהמטיילים`)
+      + strip(source, mine.length, `${uiIcon("camera",13)} עוד תמונות מהמקום`);
     box.querySelectorAll(".photo-gallery-thumb").forEach(btn=>{
-      btn.onclick = ()=> openPhotoLightbox(photos.map(p=>p.photo_url), Number(btn.dataset.idx), id);
+      btn.onclick = ()=> openPhotoLightbox(all.map(p=>p.url), Number(btn.dataset.idx), id, all.map(p=>p.credit));
     });
   }catch(err){
     box.innerHTML = "";
@@ -5950,9 +5971,10 @@ async function renderPhotoGallery(id){
 // תמונות-הגלריה. galleryPhotos/galleryIndex הם ה-state של הדפדוף הנוכחי; חצי הניווט
 // וההחלקה-באצבע (swipe) עובדים על אותו state, וה-RTL מטופל דרך inset-inline-start/end
 // ב-CSS (לא hardcoded left/right) - כפתור prev תמיד בצד ה"התחלה" (ימין ב-RTL).
-let galleryPhotos = [], galleryIndex = 0, galleryLandmarkId = null;
-function openPhotoLightbox(photos, idx, landmarkId){
+let galleryPhotos = [], galleryIndex = 0, galleryLandmarkId = null, galleryCredits = [];
+function openPhotoLightbox(photos, idx, landmarkId, credits){
   galleryPhotos = photos; galleryIndex = idx; galleryLandmarkId = landmarkId;
+  galleryCredits = credits || [];
   updateLightboxImage();
   $("photoLightbox").classList.remove("hidden");
   requestAnimationFrame(()=> $("photoLightbox").classList.add("show"));
@@ -5963,6 +5985,12 @@ function updateLightboxImage(){
   $("photoLightboxPrev").classList.toggle("hidden", !multi);
   $("photoLightboxNext").classList.toggle("hidden", !multi);
   $("photoLightboxCounter").textContent = multi ? (galleryIndex+1)+" / "+galleryPhotos.length : "";
+  // תמונת-מקור מגיעה עם קרדיט שחובה להציג לפי רישיון ה-CC שלה; תמונה של מטייל מגיעה
+  // בלי קרדיט - ועליה, ורק עליה, יש טעם בכפתור "דיווח על התמונה".
+  const credit = galleryCredits[galleryIndex] || "";
+  const creditEl = $("photoLightboxCredit");
+  if(creditEl){ creditEl.textContent = credit; creditEl.classList.toggle("hidden", !credit); }
+  $("photoLightboxReport").classList.toggle("hidden", !!credit);
 }
 function lightboxGo(delta){
   if(galleryPhotos.length < 2) return;
