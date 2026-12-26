@@ -43,7 +43,7 @@ globalThis.$ = id => ({
 // pulled from the source rather than restated here, so the screen names cannot drift
 const titles = src.match(/const VIEW_TITLES = \{[^}]*\};/)[0];
 
-(0, eval)(titles + ';globalThis.VIEW_TITLES = VIEW_TITLES;' + slice + '; globalThis.switchView = switchView;');
+(0, eval)(titles + ';globalThis.VIEW_TITLES = VIEW_TITLES;' + slice + '; globalThis.switchView = switchView; globalThis.expandedLists = expandedLists; globalThis.shownCount = shownCount;');
 
 let failures = 0;
 const check = (name, cond, detail) => {
@@ -110,6 +110,27 @@ check('and the screen names itself', calls.includes('announce:חברים'));
 calls.length = 0; switchView('board');
 check('switching to the screen already shown stays quiet',
   !calls.some(c => c.startsWith('announce:')));
+
+console.log('\nlong lists start short, and a new visit to the screen shortens them again');
+check('a long list is cut to its limit', shownCount('places', 16, 5) === 5);
+check('a short list is shown whole', shownCount('places', 3, 5) === 3);
+switchView('home'); expandedLists.add('badges');
+check('an opened list is shown whole', shownCount('badges', 39, 8) === 39);
+switchView('profile');
+check('opening the screen again shortens it', shownCount('badges', 39, 8) === 8);
+
+console.log('\nprogress points at the next step, not at the whole region');
+const steps = src.slice(src.indexOf('const PROGRESS_STEPS'), src.indexOf('function renderRegionProgress'));
+const nextStepText = (0, eval)('(()=>{' + steps + ';return nextStepText;})()');
+for (const [done, total, want] of [
+  [8, 454, 'עוד 2 יעדים ותגיעו ל-10'], [9, 454, 'עוד יעד אחד ותגיעו ל-10'], [10, 454, 'עוד 15 יעדים ותגיעו ל-25'],
+  [0, 454, 'היעד הראשון מחכה לכם'], [6, 8, 'עוד 2 יעדים להשלמת צפון'], [1200, 1300, 'עוד 100 יעדים להשלמת צפון'], [8, 8, ''],
+]) check(`${done} of ${total}`, nextStepText(done, total, 'צפון') === want, nextStepText(done, total, 'צפון'));
+
+console.log('\nremoving a friend always asks first');
+const menu = src.slice(src.indexOf('function openFriendMenu'), src.indexOf('/* ============ TRIP PARTNERS ('));
+check('confirmAction comes before removeFriend', menu.lastIndexOf('confirmAction(') > 0 && menu.lastIndexOf('confirmAction(') < menu.indexOf('removeFriend('));
+check('removeFriend is called from nowhere else', (src.match(/await removeFriend\(/g) || []).length === 1);
 
 console.log(failures ? `\n${failures} FAILURE(S)\n` : '\nall checks passed\n');
 process.exit(failures ? 1 : 0);

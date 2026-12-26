@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226g1";
+const APP_VERSION = "20261226h1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -418,13 +418,13 @@ function renderFogOfWar(){
 
 /* ============ CHALLENGES ============ */
 const CHALLENGES = [
-  {id:"icons25", title:"25 המקומות שכל ישראלי חייב לראות", icon:"trophy", color:"var(--cat-heritage)", target:25, match:l=>!l.id.startsWith("tiuli-"), reward:"תג ייחודי בפרופיל"},
-  {id:"water10", title:"אתגר המים — 10 יעדי מים", icon:"drop", color:"var(--cat-water)", target:10, match:l=>l.category==="water"||l.hasWater, reward:"תג ייחודי בפרופיל"},
-  {id:"jlm8", title:"שבילי ירושלים", icon:"landmark", color:"var(--cat-religious)", target:8, match:l=>l.region==="jerusalem", reward:"תג ייחודי בפרופיל"},
-  {id:"desert6", title:"חודש במדבר", icon:"dunes", color:"var(--cat-mountains)", target:6, match:l=>["south","eilat","deadsea"].includes(l.region), reward:"תג ייחודי בפרופיל"},
-  {id:"peaks10", title:"כובשי הפסגות — 10 מסלולי הרים", icon:"peaks", color:"var(--cat-mountains)", target:10, match:l=>l.category==="mountains", reward:"תג ייחודי בפרופיל"},
-  {id:"reserves8", title:"שומרי הטבע — 8 שמורות", icon:"pine", color:"var(--cat-reserves)", target:8, match:l=>l.category==="reserves", reward:"תג ייחודי בפרופיל"},
-  {id:"center12", title:"גלו את המרכז — 12 יעדים", icon:"cityscape", color:"var(--cat-urban)", target:12, match:l=>l.region==="center", reward:"תג ייחודי בפרופיל"},
+  {id:"icons25", title:"25 היעדים הראשונים שלי", groupTitle:"25 היעדים הראשונים שלנו", icon:"trophy", color:"var(--cat-heritage)", target:25, match:()=>true},
+  {id:"water10", title:"אתגר המים — 10 יעדי מים", icon:"drop", color:"var(--cat-water)", target:10, match:l=>l.category==="water"||l.hasWater},
+  {id:"jlm8", title:"שבילי ירושלים", icon:"landmark", color:"var(--cat-religious)", target:8, match:l=>l.region==="jerusalem"},
+  {id:"desert6", title:"חודש במדבר", icon:"dunes", color:"var(--cat-mountains)", target:6, match:l=>["south","eilat","deadsea"].includes(l.region)},
+  {id:"peaks10", title:"כובשי הפסגות — 10 מסלולי הרים", icon:"peaks", color:"var(--cat-mountains)", target:10, match:l=>l.category==="mountains"},
+  {id:"reserves8", title:"שומרי הטבע — 8 שמורות", icon:"pine", color:"var(--cat-reserves)", target:8, match:l=>l.category==="reserves"},
+  {id:"center12", title:"גלו את המרכז — 12 יעדים", icon:"cityscape", color:"var(--cat-urban)", target:12, match:l=>l.region==="center"},
 ];
 function challengeProgress(ch){
   const matched = myVisits.filter(v=> lmById[v.landmark_id] && ch.match(lmById[v.landmark_id]));
@@ -2008,11 +2008,29 @@ window.addEventListener("popstate", ()=>{
 });
 
 let currentView = null;
+// רשימות ארוכות נפתחות מקוצרות, עם "הצג הכול". כניסה מחדש למסך מחזירה אותן למצב המקוצר.
+const expandedLists = new Set();
+function shownCount(key, total, limit){ return expandedLists.has(key) ? total : Math.min(total, limit); }
+function moreBtnHtml(key, total, limit, what){
+  if(total<=limit) return "";
+  const open = expandedLists.has(key);
+  return `<button type="button" class="btn btn-outline btn-block show-more" data-more="${key}" aria-expanded="${open}">${open ? "הצג פחות" : `הצג את כל ${what} (${total})`}</button>`;
+}
+function wireMoreBtn(container, key, rerender){
+  const btn = container.querySelector(`[data-more="${key}"]`);
+  if(btn) btn.onclick = ()=>{
+    if(expandedLists.has(key)) expandedLists.delete(key); else expandedLists.add(key);
+    rerender();
+    const next = container.querySelector(`[data-more="${key}"]`);   // הכפתור צויר מחדש - שומרים עליו פוקוס
+    if(next){ next.focus({ preventScroll:true }); if(!expandedLists.has(key)) next.scrollIntoView({ block:"nearest" }); }
+  };
+}
 // מעבר בין מסכים מחזיר את מסך-היעד למצב ההתחלתי שלו: גלילה לראש, טאב-משנה ברירת-מחדל,
 // ובלי שאריות מהמסך הקודם (כרטיס-תצוגה שנשאר פתוח על המפה). בלי זה חזרה לטאב מציגה
 // את אמצע המסך מהפעם הקודמת, או טאב-משנה שהמשתמש כבר לא זוכר שבחר.
 function setProfileListTab(tab){
   profileListTab = tab;
+  expandedLists.delete("places");
   document.querySelectorAll(".tab-row [data-list]").forEach(b=>
     b.classList.toggle("active", b.dataset.list===tab));
 }
@@ -2038,6 +2056,7 @@ function switchView(view, opts){
   // מרוקן סוללה ברקע. ההעדפה נשמרת, כך שהוא חוזר מעצמו בכניסה הבאה.
   if(changed && currentView==="map"){ stopLocationWatch(); clearMysteryArea(); }
   if(changed && !opts.keepState){
+    expandedLists.clear();
     if(currentView==="map") closePreview();
     if(view==="board" && !explicitBoardTab) boardTab = "leaders";
     if(view==="board") setBoardPeriod("week");
@@ -2149,6 +2168,11 @@ function renderAchievementsPanel(){
     .slice(0,3);
   const recentIds = new Set(recent.map(b=>b.id));
   const others = shown.filter(b=> !closeIds.has(b.id) && !recentIds.has(b.id) && !seasonNowIds.has(b.id));
+  // עד 8 חותמות במבט ראשון: מה שקרוב ומה שהושג לאחרונה, והשלמה מהשאר (מה שהושג קודם)
+  others.sort((a,b)=> unlockedIds.has(b.id) - unlockedIds.has(a.id));
+  const featured = close.length + recent.length;
+  const othersLimit = featured>4 ? 0 : featured ? 4 : 8;
+  const othersShown = others.slice(0, shownCount("badges", others.length, othersLimit));
   const section = (title, list, cls)=> list.length
     ? `<div class="stamp-section${cls?" "+cls:""}"><div class="stamp-section-head">${title}</div>
        <div class="stamp-grid" role="list">${list.map(b=>stampHtml(b, unlockedIds.has(b.id)?"earned":"locked")).join("")}</div></div>`
@@ -2171,7 +2195,9 @@ function renderAchievementsPanel(){
       seasonNowHtml
     + section("קרובות להשלמה", close, "is-close")
     + section("הושגו לאחרונה", recent)
-    + section(earned.length||close.length ? "כל החותמות" : "החותמות שלכם", others);
+    + section(earned.length||close.length ? (expandedLists.has("badges") ? "שאר החותמות" : "עוד חותמות") : "החותמות שלכם", othersShown)
+    + (others.length>othersLimit ? moreBtnHtml("badges", shown.length, 0, "החותמות") : "");
+  wireMoreBtn($("badgeGrid"), "badges", renderAchievementsPanel);
   $("badgeGrid").querySelectorAll("[data-season-map]").forEach(btn=> btn.onclick = ()=>{
     const st = SEASONAL_BY_ID[btn.dataset.seasonMap];
     track("seasonal_places_opened", { stamp_id: st.id });
@@ -4278,7 +4304,7 @@ function renderHome(){
   renderWeeklyChallenge();
   $("homeGreet").textContent = firstName ? firstName+", המסע שלך בישראל" : "המסע שלך בישראל";
   $("homeHeroSub").textContent = myVisits.length
-    ? myVisits.length+" מקומות נכבשו · "+(LANDMARKS.length-myVisits.length)+" מחכים לכם"
+    ? (myVisits.length===1 ? "מקום אחד נכבש" : myVisits.length+" מקומות נכבשו")+" · "+(LANDMARKS.length-myVisits.length)+" מחכים לכם"
     : "המקום הראשון שלכם מחכה ממש מעבר לפינה";
 
   const rec = recommendDestination();
@@ -5237,7 +5263,7 @@ function wireStaticUI(){
     }
     shareLink(url, "מגלים", "בוא/י תצטרף/י אליי לכבוש יעדים בישראל באפליקציית מגלים את ישראל!");
   };
-  $("groupSelect").onchange = e=>{ activeGroupId = e.target.value; updateGroupBarVisibility(); renderGroupPanel(); };
+  $("groupSelect").onchange = e=>{ activeGroupId = e.target.value; expandedLists.delete("groupFeed"); updateGroupBarVisibility(); renderGroupPanel(); };
   $("groupNewBtn").onclick = createGroup;
   $("groupDeleteBtn").onclick = deleteActiveGroup;
   $("groupCreateBtn").onclick = createGroup;
@@ -6499,6 +6525,16 @@ function regionMilestoneLabel(pct, r){
   if(pct>=25) return metalIcon("bronze")+" מגלה "+REGION_THE[r];
   return null;
 }
+// "עוד 446 להשלמת צפון" מרתיע ולא עוזר לתכנן טיול. מציגים את התחנה הקרובה בדרך.
+const PROGRESS_STEPS = [1,5,10,25,50,100,150,200,300,400,500,750,1000];
+function nextStepText(done, total, wholeName){
+  if(done>=total) return "";
+  if(done===0) return "היעד הראשון מחכה לכם";
+  const step = PROGRESS_STEPS.find(n=>n>done);
+  const goal = step && step<total ? step : total, left = goal-done;
+  const more = left===1 ? "עוד יעד אחד" : `עוד ${left} יעדים`;
+  return goal===total ? `${more} להשלמת ${wholeName}` : `${more} ותגיעו ל-${goal}`;
+}
 function renderRegionProgress(){
   const el = $("regionProgressList");
   if(!el) return;
@@ -6506,7 +6542,8 @@ function renderRegionProgress(){
     const total = regionCount(r), done = regionVisited(myVisits, r);
     const pct = total ? Math.round(done/total*100) : 0;
     const milestone = regionMilestoneLabel(pct, r);
-    const nudge = done>=total ? "" : `<div class="region-row-nudge">עוד ${total-done} להשלמת ${REGIONS[r]}</div>`;
+    const next = nextStepText(done, total, REGIONS[r]);
+    const nudge = next ? `<div class="region-row-nudge">${next}</div>` : "";
     return `<div class="region-row" data-region="${r}">
       <div class="region-row-head"><span class="name">${REGIONS[r]}</span><span class="count">${done} מתוך ${total} · ${pct}%</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -6555,10 +6592,11 @@ function renderCollections(){
       if(b.done===0 && a.done>0) return -1;
       return a.left-b.left;
     });
-  el.innerHTML = rows.map(r=>{
+  const COLLECTIONS_LIMIT = 3;
+  el.innerHTML = rows.slice(0, shownCount("collections", rows.length, COLLECTIONS_LIMIT)).map(r=>{
     const left = r.left===0
       ? "הושלם!"
-      : (r.done===0 ? `${r.total} מקומות באוסף` : `נשאר${r.left===1?"" : "ו"} <b>${r.left===1?"מקום אחד":r.left+" מקומות"}</b> להשלמה`);
+      : (r.done===0 ? `${r.total} מקומות באוסף` : nextStepText(r.done, r.total, "האוסף"));
     return `<div class="collection-card${r.left===0?" done":""}" data-id="${r.c.id}" role="button" tabindex="0">
       <div class="collection-icon">${collectionIconHtml(r.c, 22)}</div>
       <div class="collection-body">
@@ -6568,7 +6606,8 @@ function renderCollections(){
       </div>
       <div class="collection-count">${r.done}/${r.total}</div>
     </div>`;
-  }).join("");
+  }).join("") + moreBtnHtml("collections", rows.length, COLLECTIONS_LIMIT, "האוספים");
+  wireMoreBtn(el, "collections", renderCollections);
   el.querySelectorAll("[data-id]").forEach(elm=>{
     const go = ()=> navigate("#/collection/"+elm.dataset.id);
     elm.onclick = go;
@@ -6856,7 +6895,7 @@ function renderProfile(){
   $("avatarLetter").innerHTML = safeUrl(myProfile.avatar_url) ? `<img src="${safeUrl(myProfile.avatar_url)}" alt="">` : escapeHtml(myProfile.name.trim().charAt(0) || "א");
   $("avatarLevelBadge").innerHTML = stampGlyph(levelGlyphName(progress.index), 14);
   $("profName").firstChild.textContent = myProfile.name;
-  $("profSub").innerHTML = `<span class="level-chip">${stampGlyph(levelGlyphName(progress.index),14)} ${level.name}</span> · ${myVisits.length} יעדים נכבשו`;
+  $("profSub").innerHTML = `<span class="level-chip">${stampGlyph(levelGlyphName(progress.index),14)} ${level.name}</span> · ${myVisits.length===1 ? "יעד אחד נכבש" : myVisits.length+" יעדים נכבשו"}`;
   const levelPct = getLevelProgressPercentage(xp);
   $("progNum").firstChild.textContent = progress.next ? progress.xpIntoLevel.toLocaleString() : xp.toLocaleString();
   $("progNum").querySelector("span").textContent = progress.next ? "/ "+progress.xpForLevel.toLocaleString()+" נקודות" : "נקודות · רמה מקסימלית";
@@ -6885,7 +6924,7 @@ function renderProfile(){
   const RING_C = 213.6;
   $("israelRing").style.strokeDashoffset = (RING_C*(1-discPct/100)).toFixed(1);
   $("myIsraelSub").textContent = myVisits.length
-    ? myVisits.length+" מתוך "+LANDMARKS.length+" מקומות · "+regionsVisited.size+" אזורים"
+    ? myVisits.length+" מתוך "+LANDMARKS.length+" מקומות · "+(regionsVisited.size===1 ? "אזור אחד" : regionsVisited.size+" אזורים")
     : "כל צ׳ק-אין פותח עוד פיסה מהמפה";
   renderRegionProgress();
   // רק כש"המסע שלי" על המסך: הציור מסמן חותמות חדשות כ"נראו" (freshStamps.clear), ו-renderProfile
@@ -6896,14 +6935,18 @@ function renderProfile(){
   $("statStreak").textContent = computeStreak();
   $("statBadges").textContent = unlockedBadges().length+"/"+visibleBadges().length;
   const listEl = $("profList");
+  const PLACES_LIMIT = 5;
+  const cutPlaces = arr=> arr.slice(0, shownCount("places", arr.length, PLACES_LIMIT));
+  const morePlaces = arr=> moreBtnHtml("places", arr.length, PLACES_LIMIT, "המקומות");
   if(profileListTab==="visited"){
     if(!myVisits.length){
       listEl.innerHTML = emptyStateHtml({ icon: uiIcon("compass",26), title: "עוד לא כבשת אף מקום",
         sub: "הטיול הראשון שלך מחכה ממש מעבר לפינה.", ctaId: "emptyVisitedCta", ctaLabel: "גלו מקומות" });
       $("emptyVisitedCta").onclick = ()=> navigate("#/map");
     } else {
-      listEl.innerHTML = myVisits.slice().sort((a,b)=>new Date(b.visited_at)-new Date(a.visited_at)).map(v=>{
-        const l = lmById[v.landmark_id]; if(!l) return "";
+      const visitsShown = myVisits.filter(v=>lmById[v.landmark_id]).sort((a,b)=>new Date(b.visited_at)-new Date(a.visited_at));
+      listEl.innerHTML = cutPlaces(visitsShown).map(v=>{
+        const l = lmById[v.landmark_id];
         const cat = CATEGORIES[l.category];
         const thumb = safeUrl(v.photo_url) ? `<img src="${safeUrl(v.photo_url)}" loading="lazy" alt="תמונה מהצ'ק-אין ב${escapeHtml(l.name)}">` : photoFallbackHtml(l,30);
         return placeCardHtml(l, {
@@ -6911,7 +6954,7 @@ function renderProfile(){
           metaHtml: `<div class="sub">${new Date(v.visited_at).toLocaleDateString('he-IL')}${v.pending?' · ממתין לסנכרון':''}</div>`,
           points: v.points_awarded, done: true,
         });
-      }).join("");
+      }).join("") + morePlaces(visitsShown);
     }
   } else if(profileListTab==="saved"){
     if(!myWishlist.length){
@@ -6920,17 +6963,18 @@ function renderProfile(){
       $("savedEmptyCta").onclick = ()=> navigate("#/home");
     } else {
       loadWishlistFriendVisits();
+      const wishes = myWishlist.filter(id=>lmById[id]);
       const sorted = userLoc
-        ? myWishlist.slice().sort((a,b)=>{
+        ? wishes.sort((a,b)=>{
             const la=lmById[a], lb=lmById[b]; if(!la||!lb) return 0;
             return haversine(userLoc.lat,userLoc.lon,la.lat,la.lon) - haversine(userLoc.lat,userLoc.lon,lb.lat,lb.lon);
           })
-        : myWishlist;
-      listEl.innerHTML = sorted.map(id=>{
+        : wishes;
+      listEl.innerHTML = cutPlaces(sorted).map(id=>{
         const l = lmById[id]; if(!l) return "";
         const ctx = wishlistContextLines(l).map(t=>`<div class="wishlist-context">${t}</div>`).join("");
         return placeCardHtml(l, { extra: ctx });
-      }).join("");
+      }).join("") + morePlaces(sorted);
     }
   } else {
     const recentlyViewed = getRecentlyViewed().map(id=>lmById[id]).filter(Boolean);
@@ -6939,13 +6983,13 @@ function renderProfile(){
         sub: "מקומות שתצפו בהם יופיעו כאן.", ctaId: "emptyHistoryCta", ctaLabel: "גלו מקומות" });
       $("emptyHistoryCta").onclick = ()=> navigate("#/map");
     } else {
-      listEl.innerHTML = recentlyViewed.map(l=> placeCardHtml(l)).join("");
+      listEl.innerHTML = cutPlaces(recentlyViewed).map(l=> placeCardHtml(l)).join("") + morePlaces(recentlyViewed);
     }
   }
   listEl.querySelectorAll(".mini-card").forEach(el=>el.onclick=()=>goToDestination(el.dataset.id));
   wireMiniCardKeydown(listEl);
+  wireMoreBtn(listEl, "places", renderProfile);
   renderPrivacySection();
-  renderFriends();
   renderNotifications();
 }
 
@@ -7027,7 +7071,7 @@ async function getFriends(){
 }
 async function renderFriends(){
   const reqBox = $("friendRequestsBox"), listBox = $("friendsListBox");
-  if(!reqBox || !listBox) return;
+  if(!reqBox || !listBox || !session) return;
   getInviteQuota().then(q=>{
     $("inviteQuotaText").textContent = `הזמנות שנותרו: ${q.remaining}`;
     $("inviteQuotaText").classList.remove("hidden");
@@ -7039,7 +7083,7 @@ async function renderFriends(){
     const { data } = await supabase.from("profiles").select("id,name,avatar_url").in("id", otherIds);
     (data||[]).forEach(p=>{ names[p.id]=escapeHtml(p.name); avatars[p.id]=p.avatar_url; });
   }
-  reqBox.innerHTML = pending.length ? pending.map(p=>{
+  reqBox.innerHTML = pending.length ? '<div class="section-head"><h2>בקשות חברות</h2></div>' + pending.map(p=>{
     const name = names[p.requester_id] || "מטייל/ת";
     return `<div class="friend-row" data-id="${p.id}">
       <div class="avatar">${avatarInner(name,avatars[p.requester_id])}</div>
@@ -7052,47 +7096,61 @@ async function renderFriends(){
   }).join("") : "";
   reqBox.querySelectorAll(".friend-row").forEach(row=>{
     const id = row.dataset.id;
-    row.querySelector('[data-act="accept"]').onclick = async ()=>{ await acceptFriendRequest(id); toast("בקשת החברות אושרה!"); renderFriends(); };
+    row.querySelector('[data-act="accept"]').onclick = async ()=>{ await acceptFriendRequest(id); toast("בקשת החברות אושרה!"); renderBoard(); };
     row.querySelector('[data-act="decline"]').onclick = async ()=>{ await declineFriendRequest(id); renderFriends(); };
   });
   if(!friends.length){
-    listBox.innerHTML = '<div class="friends-empty">עדיין אין לך חברים באפליקציה.<br>בקרוב תוכלו להזמין חברים בעזרת קישור הזמנה.</div>';
+    listBox.innerHTML = '<div class="friends-empty">שלחו קישור הזמנה, ומי שיצטרף יופיע כאן.</div>';
   } else {
     listBox.innerHTML = friends.map(f=>{
       const name = names[f.userId] || "מטייל/ת";
       return `<div class="friend-row" data-id="${f.friendshipId}" data-user="${f.userId}">
         <div class="avatar">${avatarInner(name,avatars[f.userId])}</div>
         <div class="friend-name">${name}</div>
-        <button class="icon-btn" data-act="report" aria-label="דיווח על משתמש" title="דיווח">${stampGlyph("flag",16)}</button>
-        <button class="icon-btn" data-act="block" aria-label="חסימת משתמש" title="חסום">${uiIcon("block",16)}</button>
-        <button class="icon-btn" data-act="remove" aria-label="הסרת חבר">✕</button>
+        <button class="icon-btn" data-act="menu" aria-haspopup="dialog" aria-label="אפשרויות עבור ${name}" title="אפשרויות"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       </div>`;
     }).join("");
     listBox.querySelectorAll(".friend-row").forEach(row=>{
-      row.querySelector('[data-act="remove"]').onclick = async ()=>{ await removeFriend(row.dataset.id); renderFriends(); };
-      row.querySelector('[data-act="block"]').onclick = async ()=>{
-        const name = row.querySelector(".friend-name").textContent;
-        const ok = await confirmAction({
-          title: "לחסום את "+name+"?",
-          message: "החסימה תסיר את החברות ביניכם, ותמנע ראיית פעילות ואינטראקציה הדדית.",
-          confirmLabel: "חסום", destructive: true,
-        });
-        if(!ok) return;
-        await blockUser(row.dataset.user);
-        toast("המשתמש נחסם"); renderFriends(); renderBlockedUsers();
-      };
-      row.querySelector('[data-act="report"]').onclick = ()=>{
-        const name = row.querySelector(".friend-name").textContent;
-        const reportedId = row.dataset.user;
-        openReportSheet("דיווח על "+name, USER_REPORT_REASONS, async (reason, message)=>{
-          const { error } = await supabase.from("user_reports").insert({
-            reporter_id: session.user.id, reported_user_id: reportedId, reason, message: message||null,
-          });
-          if(error) throw error;
-        });
-      };
+      row.querySelector('[data-act="menu"]').onclick = ()=>
+        openFriendMenu({ friendshipId: row.dataset.id, userId: row.dataset.user, name: row.querySelector(".friend-name").textContent });
     });
   }
+}
+
+// דיווח, חסימה והסרה הם פעולות נדירות: כפתור אחד לכל חבר, והסרה וחסימה תמיד עם אישור.
+function openFriendMenu(f){
+  $("friendMenuTitle").textContent = f.name;
+  const act = (id, fn)=>{ $(id).onclick = ()=>{ closeSheet("friendMenuSheet","friendMenuScrim"); fn(); }; };
+  act("friendMenuReport", ()=> openReportSheet("דיווח על "+f.name, USER_REPORT_REASONS, async (reason, message)=>{
+    const { error } = await supabase.from("user_reports").insert({
+      reporter_id: session.user.id, reported_user_id: f.userId, reason, message: message||null,
+    });
+    if(error) throw error;
+  }));
+  act("friendMenuBlock", async ()=>{
+    const ok = await confirmAction({
+      title: "לחסום את "+f.name+"?",
+      message: "החסימה תסיר את החברות ביניכם, ותמנע ראיית פעילות ואינטראקציה הדדית.",
+      confirmLabel: "חסום", destructive: true,
+    });
+    if(!ok) return;
+    try{ await blockUser(f.userId); toast("המשתמש נחסם"); renderBlockedUsers(); }
+    catch(err){ toast(friendlyError(err, "לא הצלחנו לחסום. נסו שוב.")); }
+    renderBoard();
+  });
+  act("friendMenuRemove", async ()=>{
+    const ok = await confirmAction({
+      title: "להסיר את "+f.name+" מהחברים?",
+      message: "החברות ביניכם תבוטל בשני הצדדים. כדי לחזור להיות חברים תצטרכו קישור הזמנה.",
+      confirmLabel: "הסר מהחברים", destructive: true,
+    });
+    if(!ok) return;
+    try{ await removeFriend(f.friendshipId); toast("החבר/ה הוסר/ה"); }
+    catch(err){ toast(friendlyError(err, "לא הצלחנו להסיר. נסו שוב.")); }
+    renderBoard();
+  });
+  $("friendMenuCancel").onclick = $("friendMenuScrim").onclick = ()=> closeSheet("friendMenuSheet","friendMenuScrim");
+  openSheet("friendMenuSheet","friendMenuScrim");
 }
 
 /* ============ TRIP PARTNERS (חיפוש שותף לטיול) ============ */
@@ -7580,8 +7638,9 @@ function notificationText(n){
 function goToNotificationContext(n){
   const p = n.payload || {};
   if(n.type==="friend_request" || n.type==="friend_accepted"){
-    navigate("#/profile");
-    setTimeout(()=> $("friendRequestsBox")?.scrollIntoView({behavior:"smooth",block:"center"}), 250);
+    navigate("#/board");
+    switchBoardTab("leaders");
+    setTimeout(()=> $(n.type==="friend_request" ? "friendRequestsBox" : "friendsListBox")?.scrollIntoView({behavior:"smooth",block:"center"}), 250);
   } else if(n.type==="new_user"){
     navigate("#/admin");
   } else if(n.type==="trip_request"){
@@ -7717,6 +7776,7 @@ function renderLbSummary(rows){
 async function renderBoard(){
   if(!session){ setGuestGate("board", true); return; }
   setGuestGate("board", false);
+  renderFriends();
   const listEl = $("lbList");
   listEl.innerHTML = skeletonRows(5);
   try{
@@ -7895,8 +7955,14 @@ async function renderGroupFeed(memberIds){
     }
     if(error) throw error;
     if(!data.length){ listEl.innerHTML = '<div class="empty-state">עדיין אין פעילות בקבוצה. היו הראשונים!</div>'; return; }
-    listEl.innerHTML = data.map(feedCardHtml).join("");
-    wireFeedCards(listEl, ()=> renderGroupPanel());
+    const GROUP_FEED_LIMIT = 3;
+    const draw = ()=>{
+      listEl.innerHTML = data.slice(0, shownCount("groupFeed", data.length, GROUP_FEED_LIMIT)).map(feedCardHtml).join("")
+        + moreBtnHtml("groupFeed", data.length, GROUP_FEED_LIMIT, "הפעילות האחרונה");
+      wireFeedCards(listEl, ()=> renderGroupPanel());
+      wireMoreBtn(listEl, "groupFeed", draw);
+    };
+    draw();
   }catch(err){ console.error(err); listEl.innerHTML = ""; }
 }
 async function renderGroupPanel(){
@@ -7963,7 +8029,7 @@ async function renderGroupPanel(){
       $("groupChallengeCard").innerHTML = `<div class="pchallenge-card">
         <div class="pchallenge-head">
           <div class="pchallenge-icon" style="background:${chosenChallenge.color}">${stampGlyph(chosenChallenge.icon,20)}</div>
-          <div><div class="pchallenge-title">${chosenChallenge.title}</div><div class="pchallenge-reward">יחד כקבוצה</div></div>
+          <div><div class="pchallenge-title">${chosenChallenge.groupTitle||chosenChallenge.title}</div><div class="pchallenge-reward">יחד כקבוצה</div></div>
         </div>
         <div class="pchallenge-progress-row"><span>${chProgress} / ${chosenChallenge.target} הושלמו</span><span>${pct}%</span></div>
         <div class="bar"><i style="width:${pct}%;background:${chosenChallenge.color}"></i></div>
@@ -7975,30 +8041,20 @@ async function renderGroupPanel(){
     $("groupHero").innerHTML = `<div class="group-hero">
       <div class="face-pile">${facePile}</div>
       <div class="group-hero-title">${escapeHtml(groupName)}</div>
-      <div class="group-hero-sub">${groupPlaces} מקומות נכבשו יחד · ${groupXp.toLocaleString()} נקודות · ${groupRegions} אזורים</div>
-      ${chosenChallenge ? `<div class="group-hero-next">${uiIcon("compass",17)}<span>היעד הבא: ${escapeHtml(chosenChallenge.title)} — ${chProgress} מתוך ${chosenChallenge.target}</span></div>` : ""}
+      <div class="group-hero-sub">${groupPlaces===1 ? "מקום אחד נכבש" : groupPlaces+" מקומות נכבשו"} יחד · ${groupXp.toLocaleString()} נקודות · ${groupRegions===1 ? "אזור אחד" : groupRegions+" אזורים"}</div>
+      ${chosenChallenge ? `<div class="group-hero-next">${uiIcon("compass",17)}<span>האתגר הבא: ${escapeHtml(chosenChallenge.groupTitle||chosenChallenge.title)} — ${chProgress} מתוך ${chosenChallenge.target}</span></div>` : ""}
     </div>`;
-
-    // רצועת-פעילות קצרה ("שקד כבשה את נחל השופט") מעל פיד-התמונות המלא
-    const recentActivity = visits.slice()
-      .sort((a,b)=> new Date(b.visited_at) - new Date(a.visited_at)).slice(0,6);
-    $("groupActivityStrip").innerHTML = recentActivity.length ? recentActivity.map(v=>{
-      const lm = lmById[v.landmark_id];
-      const who = nameById[v.user_id] || "מטייל/ת";
-      return `<div class="activity-row">
-        <div class="activity-avatar" style="background:${stringColor(who)}">${avatarInner(who, avatarById[v.user_id])}</div>
-        <div class="activity-text"><b>${who}</b> כבש/ה את ${lm ? escapeHtml(lm.name) : "יעד"}</div>
-        <div class="activity-time">${timeAgo(v.visited_at)}</div>
-      </div>`;
-    }).join("") : emptyStateHtml({ icon: uiIcon("flame",26), title: "עוד לא קרה כלום כאן",
-        sub: "הכיבוש הראשון של הקבוצה מחכה לכם." });
 
     // אותה שפת-חותמות של המסך האישי, רק שה"הושגה" כאן היא "מישהו בקבוצה השיג"
     // והכתובית סופרת כמה חברים - לא תאריך.
-    $("groupBadgeGrid").innerHTML = visibleBadges().filter(b=>!b.mystery).map(b=>{
-      const count = memberIds.filter(id=> b.current(byMember[id])>=b.target(byMember[id])).length;
+    // רק תגים שמישהו השיג: עשרות "0 / 5" דחקו למטה את מה שבאמת קרה.
+    const groupBadges = visibleBadges().filter(b=>!b.mystery)
+      .map(b=>({ b, count: memberIds.filter(id=> b.current(byMember[id])>=b.target(byMember[id])).length }))
+      .filter(x=>x.count>0).sort((x,y)=>y.count-x.count);
+    $("groupBadgesEmpty").classList.toggle("hidden", groupBadges.length>0);
+    $("groupBadgeGrid").innerHTML = groupBadges.map(({ b, count })=>{
       const metal = badgeMetal(b.id);
-      return `<div class="stamp${count>0?" is-earned":""}${metal?" metal-"+metal:""}" role="listitem"
+      return `<div class="stamp is-earned${metal?" metal-"+metal:""}" role="listitem"
         aria-label="${b.label} — ${count} מתוך ${memberIds.length} חברים">
         <div class="stamp-disc"><div class="stamp-face">${stampGlyph(badgeGlyphName(b.id), 26)}</div></div>
         <div class="stamp-label">${b.label}</div>
@@ -8054,7 +8110,7 @@ const CHALLENGE_SEEN_KEY = "magalim-challenges-seen-v1";
 function renderPersonalChallenges(){
   const seen = new Set(JSON.parse(localStorage.getItem(CHALLENGE_SEEN_KEY)||"[]"));
   $("personalChallenges").innerHTML = CHALLENGES.map(ch=>{
-    const { current, remaining } = challengeProgress(ch);
+    const { current } = challengeProgress(ch);
     const done = current>=ch.target;
     if(done && !seen.has(ch.id)){
       seen.add(ch.id);
@@ -8064,11 +8120,11 @@ function renderPersonalChallenges(){
     return `<div class="pchallenge-card${done?" done":""}">
       <div class="pchallenge-head">
         <div class="pchallenge-icon" style="background:${ch.color}">${stampGlyph(ch.icon,20)}</div>
-        <div><div class="pchallenge-title">${ch.title}</div><div class="pchallenge-reward">${uiIcon("gift",13)} ${ch.reward}</div></div>
+        <div class="pchallenge-title">${ch.title}</div>
       </div>
       <div class="pchallenge-progress-row"><span>${current} / ${ch.target} הושלמו</span><span>${done?uiIcon("check",13)+" הושלם!":pct+"%"}</span></div>
       <div class="bar"><i style="width:${pct}%;background:${ch.color}"></i></div>
-      ${done ? "" : `<button class="pchallenge-cta" data-ch="${ch.id}">הצג את ${remaining.length} היעדים שנותרו</button>`}
+      ${done ? "" : `<button class="pchallenge-cta" data-ch="${ch.id}">${ch.target-current===1 ? "עוד יעד אחד" : `עוד ${ch.target-current} יעדים`} · הצג במפה</button>`}
     </div>`;
   }).join("");
   localStorage.setItem(CHALLENGE_SEEN_KEY, JSON.stringify([...seen]));
