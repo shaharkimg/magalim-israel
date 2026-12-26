@@ -97,6 +97,12 @@ export function createClient(){
     },
     storage: { from(bucket){ return {
       upload(p){ F().uploads.push(p); return Promise.resolve({ error: null }); },
+      list(folder, o){ const f = F(); if (f.listFails) return Promise.resolve({ data: null, error: { message: 'network' } });
+        const all = ((f.files || {})[bucket] || []).filter(p => p.startsWith(folder + '/'));
+        return Promise.resolve({ data: all.slice(0, (o && o.limit) || 100).map(p => ({ id: p, name: p.slice(folder.length + 1) })), error: null }); },
+      remove(ps){ const f = F(); if (f.removeDenied) return Promise.resolve({ data: [], error: null });
+        f.files[bucket] = f.files[bucket].filter(p => !ps.includes(p)); f.rpcCalls.push({ name: 'storage.remove' });
+        return Promise.resolve({ data: ps.map(name => ({ name })), error: null }); },
       getPublicUrl(p){ return { data: { publicUrl: 'https://abc.supabase.co/storage/v1/object/public/' + bucket + '/' + p } }; },
     }; } },
     channel(){ const c = { on(){ return c; }, subscribe(){ return c; } }; return c; },
@@ -125,7 +131,7 @@ async function newPage(browser, base, fake, opts) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 780 }, hasTouch: true, serviceWorkers: 'block',
     geolocation: opts.geo || undefined, permissions: opts.geo ? ['geolocation'] : [],
-    storageState: opts.storageState,
+    storageState: opts.storageState, userAgent: opts.userAgent,
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -517,6 +523,83 @@ function baseFake(landmarks, extra) {
       await page.waitForFunction(() => !document.getElementById('admSaveBtn').disabled, null, { timeout: 10000 });
       check('settings load with the real values', await page.evaluate(() => document.getElementById('admRegEnabled').checked));
       check('no uncaught page errors', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- deleting the account also deletes the photo files
+    console.log('\naccount deletion removes the photo files');
+    for (const mode of ['ok', 'listFails', 'removeDenied']) {
+      const me = '11111111-1111-1111-1111-111111111111';
+      const fake = { ...baseFake(landmarks), session: { access_token: 't', user: { id: me, email: 'a@example.com', user_metadata: { name: 'A' } } },
+        files: { 'checkin-photos': [...Array.from({ length: 130 }, (_, i) => `${me}/lm${i}.jpg`), 'other-user/lm1.jpg'], avatars: [`${me}/avatar-1.jpg`] }, [mode]: true };
+      fake.tables = { ...fake.tables, profiles: [{ id: me, name: 'A', account_status: 'active', onboarding_completed: true, notification_prefs: {}, travel_preferences: {}, activity_visibility: 'friends' }] };
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+      await page.goto(base + '/#/profile', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.getElementById('deleteAccountBtn').click());
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.getElementById('confirmOkBtn').click());
+      await page.waitForTimeout(700);
+      const r = await page.evaluate(() => ({ files: window.__FAKE.files, calls: window.__FAKE.rpcCalls.map(c => c.name).filter(n => n === 'storage.remove' || n === 'delete_my_account') }));
+      if (mode === 'ok') {
+        check('all of my files are gone, more than one page of them', !JSON.stringify(r.files).includes(me), JSON.stringify(r.files).slice(0, 120));
+        check("another user's file is untouched", r.files['checkin-photos'].length === 1);
+        check('the account is deleted once, after the files', r.calls.at(-1) === 'delete_my_account' && r.calls.filter(n => n === 'delete_my_account').length === 1, r.calls.join());
+      } else check(`the account is kept when the files cannot be removed (${mode})`, !r.calls.includes('delete_my_account'), r.calls.join());
+      check(`no uncaught page errors (${mode})`, errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- reporting another traveller's photo
+    console.log('\nreport a photo');
+    for (const who of ['member', 'guest']) {
+      const fake = baseFake(landmarks);
+      if (who === 'guest') fake.session = null;
+      const pic = n => ({ photo_url: `${base}/storage/v1/object/public/checkin-photos/u${n}/lm777-${n}.jpg`, visited_at: '2026-10-01T00:00:00Z' });
+      fake.rpc.get_landmark_photo_gallery = [pic(1), pic(2)];
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+      await page.goto(base + '/#/destination/lm777', { waitUntil: 'domcontentloaded' });
+      if (who === 'guest') await page.locator('#welcomeGuestBtn').click({ timeout: 20000 });
+      await page.locator('#photoGalleryBox .photo-gallery-thumb').nth(1).click({ timeout: 20000 });
+      await page.waitForTimeout(400);
+      await page.locator('#photoLightboxReport').click();
+      await page.waitForTimeout(700);
+      await page.locator('#reportReasonChips .chip[data-reason="photo_privacy"]').click();
+      await page.fill('#reportMessageText', 'אני בתמונה');
+      await page.locator('#reportSubmitBtn').click();
+      await page.waitForTimeout(500);
+      const sent = await page.evaluate(() => window.__FAKE.calls.filter(c => c.table === 'place_corrections' && c.op === 'insert').map(c => c.payload));
+      check(`the report names the exact photo (${who})`, sent.length === 1 && sent[0].landmark_id === 'lm777' && sent[0].reason === 'photo_privacy' && sent[0].message === 'u2/lm777-2.jpg | אני בתמונה' && (sent[0].user_id === null) === (who === 'guest'), JSON.stringify(sent));
+      check(`no uncaught page errors (${who})`, errors.filter(e => !/404/.test(e)).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- the call for Google Play testers
+    console.log('\ngoogle play testers');
+    const androidUA = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+    for (const [who, ua, guest] of [['android member', androidUA, false], ['android guest', androidUA, true], ['iphone member', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', false]]) {
+      const fake = baseFake(landmarks);
+      if (guest) fake.session = null;
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding, userAgent: ua });
+      await page.goto(base + '/#/home', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      await page.waitForTimeout(600);
+      const shown = await page.evaluate(() => !document.getElementById('playTesterCard').classList.contains('hidden'));
+      check(`the call is shown only to signed-in android users (${who})`, shown === (who === 'android member'));
+      if (shown) {
+        await page.fill('#playTesterEmail', 'dana');
+        await page.locator('#playTesterSubmit').click();
+        check('an incomplete address is refused with an explanation', (await page.locator('#playTesterErr').textContent()).length > 0 && await page.evaluate(() => !window.__FAKE.calls.some(c => c.table === 'play_testers' && c.op === 'insert')));
+        await page.fill('#playTesterEmail', ' Dana@Gmail.com ');
+        await page.evaluate(() => { location.hash = '#/map'; }); await page.waitForTimeout(300);
+        await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(500);
+        check('a half-filled address survives a redraw', /dana/i.test(await page.inputValue('#playTesterEmail')));
+        await page.locator('#playTesterSubmit').click(); await page.waitForTimeout(300);
+        const r = await page.evaluate(() => ({ sent: window.__FAKE.calls.filter(c => c.table === 'play_testers' && c.op === 'insert').map(c => c.payload.email), text: document.getElementById('playTesterCard').textContent }));
+        check('the address is saved once and confirmed', r.sent.join() === 'dana@gmail.com' && r.text.includes('dana@gmail.com'), JSON.stringify(r));
+        await page.locator('#playTesterClose').click();
+        await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500);
+        check('a closed call stays closed', await page.evaluate(() => document.getElementById('playTesterCard').classList.contains('hidden')));
+      }
+      check(`no uncaught page errors (${who})`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
     // ---------------------------------------------------------------- picking a search result shows it on the map

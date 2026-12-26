@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226k1";
+const APP_VERSION = "20261226l1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. האתר עצמו מוגש מ-www (הכתובת
 // הקצרה מפנה אליו), וזה ה-host שב-twa-manifest.json. scripts/check_twa.js מוודא ששניהם אותו דומיין.
@@ -1430,6 +1430,14 @@ const PLACE_REPORT_REASONS = [
   { id:"access", label:"המסלול/הגישה השתנו" },
   { id:"photo", label:"התמונה אינה נכונה" },
   { id:"other", label:"מידע אחר" },
+];
+// דיווח על תמונה של משתמש אחר: נשמר ב-place_corrections, ולכן מופיע בלוח הניהול ליד דיווחי הטעות
+const PHOTO_REPORT_REASONS = [
+  { id:"photo_offensive", label:"תמונה פוגעת או לא הולמת" },
+  { id:"photo_privacy", label:"מופיעים בה אנשים בלי הסכמה" },
+  { id:"photo_rights", label:"הפרת זכויות יוצרים" },
+  { id:"photo_wrong", label:"זו לא תמונה של המקום" },
+  { id:"photo_other", label:"אחר" },
 ];
 let confirmResolve = null;
 function confirmAction({ title, message, confirmLabel="אישור", cancelLabel="ביטול", destructive=false }){
@@ -3030,7 +3038,7 @@ function renderAdminContent(d){
   $("admTotals").innerHTML = `<div class="adm-tiles adm-tiles-3">${tot.map(([l,v,hint])=> admTile(admNum(v), l, hint||"")).join("")}</div>`;
   const when = iso=> iso ? timeAgo(iso) : "";
   const msgs = (rows, render)=> rows && rows.length ? `<div class="adm-msgs">${rows.map(render).join("")}</div>` : "";
-  $("admHealth").innerHTML = `<div class="adm-tiles adm-tiles-3">
+  $("admHealth").innerHTML = `<div id="admTesters"></div><div class="adm-tiles adm-tiles-3">
       ${admTile(admNum(h.errors_7d), "שגיאות באפליקציה", "ב-7 ימים")}
       ${admTile(admNum(h.feedback_total), "פניות ורעיונות", "")}
       ${admTile(admNum(h.place_corrections), "דיווחי טעות ביעד", "")}
@@ -3041,9 +3049,10 @@ function renderAdminContent(d){
     + (h.feedback_recent && h.feedback_recent.length ? `<div class="adm-sub">פניות אחרונות</div>` : "")
     + msgs(h.feedback_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${r.type==="idea"?"רעיון":r.type==="bug"?"תקלה":escapeHtml(r.type||"פנייה")} · ${when(r.at)}</div><div>${escapeHtml(r.message||"")}</div></div>`)
     + (h.corrections_recent && h.corrections_recent.length ? `<div class="adm-sub">דיווחי טעות אחרונים</div>` : "")
-    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(admReasonLabel(PLACE_REPORT_REASONS, r.reason))} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
+    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(admReasonLabel(PLACE_REPORT_REASONS.concat(PHOTO_REPORT_REASONS), r.reason))} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
     + (h.errors_recent && h.errors_recent.length ? `<div class="adm-sub">שגיאות אחרונות</div>` : "")
     + msgs(h.errors_recent, r=>`<div class="adm-msg is-error"><div class="adm-msg-meta">${when(r.at)}</div><div dir="ltr">${escapeHtml(r.message||"")}</div></div>`);
+  renderAdmTesters();
 }
 
 /* ---- משתמשים ---- */
@@ -4387,9 +4396,98 @@ function renderHomeAtlas(){
   }
 }
 window.addEventListener("resize", ()=>{ if(currentView==="home" && LANDMARKS.length) renderHomeAtlas(); });
+/* ============ בודקים לקראת Google Play ============ */
+// חשבון מפתח אישי חדש חייב 12 בודקים באנדרואיד לפני פרסום. מוצג רק למחוברים בטלפון אנדרואיד שלא
+// הגיעו מהאפליקציה מ-Google Play. בסיום הבדיקה: false כאן, ומחיקת השורות ב-play_testers.
+const PLAY_TESTER_CALL = true;
+const PLAY_APP_ID = "il.co.megalimisrael.app";
+const PLAY_TESTER_DISMISS_KEY = "magalim-play-tester-dismissed";
+let playTester = null;   // null = עוד לא נטען; { uid, email } - email ריק = לא רשום
+function playTesterDismissed(){
+  try{
+    // האתר והאפליקציה מ-Google Play חולקים את אותו אחסון, ולכן מי שהתקין לא יראה את זה גם בדפדפן
+    if(document.referrer.startsWith("android-app://"+PLAY_APP_ID)) localStorage.setItem(PLAY_TESTER_DISMISS_KEY, "1");
+    return !!localStorage.getItem(PLAY_TESTER_DISMISS_KEY);
+  }catch(e){ return true; }
+}
+async function renderPlayTesterCard(){
+  const el = $("playTesterCard"); if(!el) return;
+  const hide = ()=>{ el.classList.add("hidden"); el.innerHTML = ""; el.dataset.key = ""; };
+  if(!PLAY_TESTER_CALL || !session || devicePlatform()!=="android" || playTesterDismissed()){ hide(); return; }
+  const uid = session.user.id;
+  if(!playTester || playTester.uid!==uid){
+    hide();
+    const { data, error } = await supabase.from("play_testers").select("email").eq("user_id", uid).maybeSingle();
+    if(error || !session || session.user.id!==uid) return;   // הטבלה עוד לא קיימת / אין רשת - לא מציגים
+    playTester = { uid, email: data ? data.email : "" };
+  }
+  // מסך הבית מצויר שוב ברקע; בלי הבדיקה הזו הוא היה מוחק כתובת באמצע הקלדה
+  const key = uid+"|"+playTester.email;
+  if(el.dataset.key===key) return;
+  el.dataset.key = key;
+  const close = `<button type="button" class="rain-banner-close" id="playTesterClose" aria-label="סגירת ההודעה">✕</button>`;
+  el.innerHTML = playTester.email ? `<section class="play-tester" aria-labelledby="playTesterTitle">${close}
+      <h2 id="playTesterTitle">תודה, נרשמתם כבודקים</h2>
+      <p>כשהבדיקה תיפתח נשלח קישור הצטרפות אל <bdi>${escapeHtml(playTester.email)}</bdi>.</p>
+      <button type="button" class="play-tester-leave" id="playTesterLeave">ביטול ההרשמה</button>
+    </section>` : `<section class="play-tester" aria-labelledby="playTesterTitle">${close}
+      <h2 id="playTesterTitle">רוצים לעזור לנו לעלות ל-Google Play?</h2>
+      <p>אנחנו מחפשים בודקים. נשלח לכם קישור, תתקינו את האפליקציה ותישארו רשומים לבדיקה 14 ימים. הנקודות והביקורים שלכם נשמרים.</p>
+      <form id="playTesterForm" novalidate>
+        <label class="field-label" for="playTesterEmail">כתובת ה-Gmail שמחוברת ל-Google Play בטלפון</label>
+        <input class="text-input" id="playTesterEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="254" aria-describedby="playTesterErr" placeholder="name@gmail.com">
+        <div class="field-err" id="playTesterErr" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="playTesterSubmit">אני רוצה לעזור</button>
+      </form>
+      <p class="play-tester-note">לבני 18 ומעלה. הכתובת תשמש רק לבדיקה, ותועבר ל-Google כדי לצרף אתכם. <a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>
+    </section>`;
+  el.classList.remove("hidden");
+  $("playTesterClose").onclick = ()=>{ try{ localStorage.setItem(PLAY_TESTER_DISMISS_KEY, "1"); }catch(e){} hide(); };
+  if(playTester.email){
+    $("playTesterLeave").onclick = async ()=>{
+      const { error } = await supabase.from("play_testers").delete().eq("user_id", uid);
+      if(error){ toast("לא הצלחנו לבטל כרגע. נסו שוב."); return; }
+      playTester = { uid, email:"" }; renderPlayTesterCard(); toast("ההרשמה לבדיקה בוטלה");
+    };
+    return;
+  }
+  const input = $("playTesterEmail"), errEl = $("playTesterErr");
+  if(/@gmail\.com$/i.test(session.user.email||"")) input.value = session.user.email;
+  const showErr = msg=>{ errEl.textContent = msg; errEl.classList.toggle("show", !!msg); input.setAttribute("aria-invalid", msg ? "true" : "false"); };
+  input.oninput = ()=> showErr("");
+  $("playTesterForm").onsubmit = async e=>{
+    e.preventDefault();
+    const email = input.value.trim().toLowerCase(), btn = $("playTesterSubmit");
+    if(!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(email)){ showErr("כתבו כתובת אימייל מלאה, למשל name@gmail.com"); input.focus(); return; }
+    btn.disabled = true;
+    const { error } = await supabase.from("play_testers").insert({ user_id: uid, email });
+    btn.disabled = false;
+    if(error){
+      // כבר נרשמו ממכשיר אחר: טוענים מחדש את מה ששמור
+      if(error.code==="23505"){ playTester = null; renderPlayTesterCard(); return; }
+      showErr("לא הצלחנו לשמור כרגע. נסו שוב."); return;
+    }
+    playTester = { uid, email }; renderPlayTesterCard(); announce("תודה, נרשמתם כבודקים");
+  };
+}
+// לוח הניהול: הכתובות להדבקה ברשימת הבודקים ב-Play Console
+async function renderAdmTesters(){
+  const { data } = await supabase.from("play_testers").select("email, created_at").order("created_at");
+  const box = $("admTesters");
+  if(!box || !data || !data.length) return;
+  box.innerHTML = `<div class="adm-sub">בודקים ל-Google Play · ${data.length}</div>
+    <div class="adm-msgs"><div class="adm-msg"><div dir="ltr">${data.map(r=>escapeHtml(r.email)).join("<br>")}</div></div></div>
+    <button type="button" class="btn btn-outline btn-block" id="admTestersCopy" style="margin-top:8px;">העתקת כל הכתובות</button>`;
+  $("admTestersCopy").onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(data.map(r=>r.email).join(", ")); toast("הכתובות הועתקו"); }
+    catch(e){ toast("לא הצלחנו להעתיק. סמנו את הכתובות והעתיקו ידנית."); }
+  };
+}
+
 function renderHome(){
   if(!$("homeNextGoal") || !LANDMARKS.length) return;
   renderRainBanner();
+  renderPlayTesterCard();
   checkRain();
   renderMysteryCard();
   loadWeeklyMystery();
@@ -5328,14 +5426,31 @@ function wireStaticUI(){
   initAdminAddLandmarkForm();
   initMysteryUI();
   $("adminLinkBtn").onclick = ()=> navigate("#/admin");
+  // קובצי התמונות יושבים ב-Storage, מחוץ למסד, ולכן מחיקת המשתמש לא נוגעת בהם. מוחקים אותם
+  // לפני החשבון: אחרי שהוא נמחק כבר אין הרשאה לתיקייה, והקבצים נשארים נגישים בקישור ישיר.
+  const deleteMyPhotoFiles = async ()=>{
+    for(const bucket of ["checkin-photos","avatars"]){
+      const store = supabase.storage.from(bucket);
+      for(;;){
+        const { data: files, error } = await store.list(session.user.id, { limit:100 });
+        if(error) throw error;
+        if(!files || !files.length) break;
+        const { data: removed, error: rmErr } = await store.remove(files.map(f=> `${session.user.id}/${f.name}`));
+        if(rmErr) throw rmErr;
+        // חסימת הרשאה מחזירה רשימה ריקה בלי שגיאה - בלי הבדיקה הלולאה לא תיגמר
+        if(!removed || !removed.length) throw new Error("photo files were not removed");
+      }
+    }
+  };
   $("deleteAccountBtn").onclick = async ()=>{
     const ok = await confirmAction({
       title: "למחוק את החשבון?",
-      message: 'הפעולה תמחק לצמיתות את החשבון ואת כל המידע האישי המשויך אליו — פרופיל, ביקורים, רשימת משאלות, חברים וקבוצות שיצרתם. אי אפשר לבטל את זה.',
+      message: 'הפעולה תמחק לצמיתות את החשבון ואת כל המידע האישי המשויך אליו — פרופיל, ביקורים, תמונות, רשימת משאלות, חברים וקבוצות שיצרתם. אי אפשר לבטל את זה.',
       confirmLabel: "מחק את החשבון", destructive: true,
     });
     if(!ok) return;
     try{
+      await deleteMyPhotoFiles();
       const { error } = await supabase.rpc("delete_my_account");
       if(error) throw error;
       closeSheet("settingsSheet","settingsScrim");
@@ -5825,7 +5940,7 @@ async function renderPhotoGallery(id){
       (extra > 0 ? `<button type="button" class="photo-gallery-thumb photo-gallery-more" data-idx="${SHOW}" aria-label="עוד ${extra} תמונות"><span class="ltr">+${extra}</span></button>` : "") +
       `</div></div>`;
     box.querySelectorAll(".photo-gallery-thumb").forEach(btn=>{
-      btn.onclick = ()=> openPhotoLightbox(photos.map(p=>p.photo_url), Number(btn.dataset.idx));
+      btn.onclick = ()=> openPhotoLightbox(photos.map(p=>p.photo_url), Number(btn.dataset.idx), id);
     });
   }catch(err){
     box.innerHTML = "";
@@ -5835,9 +5950,9 @@ async function renderPhotoGallery(id){
 // תמונות-הגלריה. galleryPhotos/galleryIndex הם ה-state של הדפדוף הנוכחי; חצי הניווט
 // וההחלקה-באצבע (swipe) עובדים על אותו state, וה-RTL מטופל דרך inset-inline-start/end
 // ב-CSS (לא hardcoded left/right) - כפתור prev תמיד בצד ה"התחלה" (ימין ב-RTL).
-let galleryPhotos = [], galleryIndex = 0;
-function openPhotoLightbox(photos, idx){
-  galleryPhotos = photos; galleryIndex = idx;
+let galleryPhotos = [], galleryIndex = 0, galleryLandmarkId = null;
+function openPhotoLightbox(photos, idx, landmarkId){
+  galleryPhotos = photos; galleryIndex = idx; galleryLandmarkId = landmarkId;
   updateLightboxImage();
   $("photoLightbox").classList.remove("hidden");
   requestAnimationFrame(()=> $("photoLightbox").classList.add("show"));
@@ -5859,6 +5974,19 @@ function closePhotoLightbox(){
   setTimeout(()=> $("photoLightbox").classList.add("hidden"), 200);
 }
 $("photoLightboxClose").onclick = closePhotoLightbox;
+$("photoLightboxReport").onclick = ()=>{
+  // הנתיב באחסון (uid/יעד-זמן.jpg) בתחילת ההודעה: לפיו מוצאים את התמונה המדויקת
+  const file = String(galleryPhotos[galleryIndex]||"").split("/").slice(-2).join("/").slice(0, 120);
+  const landmarkId = galleryLandmarkId;
+  closePhotoLightbox();
+  openReportSheet("דיווח על תמונה", PHOTO_REPORT_REASONS, async (reason, message)=>{
+    const { error } = await supabase.from("place_corrections").insert({
+      landmark_id: landmarkId, user_id: session ? session.user.id : null, reason,
+      message: (file + (message ? " | "+message : "")).slice(0, 1000),
+    });
+    if(error) throw error;
+  });
+};
 $("photoLightboxPrev").onclick = e=>{ e.stopPropagation(); lightboxGo(-1); };
 $("photoLightboxNext").onclick = e=>{ e.stopPropagation(); lightboxGo(1); };
 $("photoLightbox").onclick = e=>{ if(e.target.id==="photoLightbox") closePhotoLightbox(); };

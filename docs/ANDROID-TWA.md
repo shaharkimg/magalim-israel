@@ -58,9 +58,15 @@ bubblewrap build
 כבר גזורים מ-`manifest.json` האמיתי. אם גרסת Bubblewrap שלך דוחה שדה כלשהו, היא
 מקור-האמת; עדכן את הקובץ כאן כדי שהבדיקה תישאר רלוונטית.
 
-> **שווה לבדוק:** ל-Bubblewrap יש תמיכה ב-*location delegation* — העברת הרשאת
-> המיקום דרך הרשאת האנדרואיד של האפליקציה עצמה. זה בדיוק מה שהיה מבלבל ב-WebAPK.
-> לא אימתתי את שם הדגל המדויק בגרסה הנוכחית; חפש אותו ב-`bubblewrap init` ובתיעוד.
+הגרסה הראשונה נבנתה עם Bubblewrap 1.28.1, ‏Android SDK 36 ו-`minSdkVersion` 24 (המינימום של
+הכלי). המיקום עובר דרך הרשאת האנדרואיד של האפליקציה (`features.locationDelegation`), וגם
+ההתראות (`enableNotifications`).
+
+> אם ההורדה מ-Maven Central נכשלת עם שגיאה 429, להחליף ב-`build.gradle` שנוצר את
+> `jcenter()` במראה `https://maven-central.storage-download.googleapis.com/maven2/`.
+
+**מפתח ההעלאה** (`android.keystore`) והסיסמה שלו לא נשמרים בריפו. כל עדכון של האפליקציה
+חייב להיחתם באותו מפתח.
 
 הפלט הוא `app-release-bundle.aab`.
 
@@ -69,6 +75,10 @@ bubblewrap build
 1. חשבון מפתח, 25$ חד-פעמי
 2. ליצור אפליקציה עם שם החבילה מצעד 1
 3. להעלות את ה-AAB למסלול **Internal testing** — לא לייצור, לא עדיין
+
+> **חשבון אישי שנפתח אחרי 13 בנובמבר 2023:** לפני הפרסום לציבור גוגל דורשת בדיקה סגורה
+> (Closed testing) עם לפחות 12 בודקים שרשומים 14 ימים ברצף.
+> [הדרישה באתר של Google](https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ### 4. טביעת האצבע — חמש דקות
 
@@ -110,7 +120,7 @@ git commit && git push      # Vercel פורס; הקובץ חייב להיות ח
 
 ### 7. לייצור
 
-מ-Internal testing ל-Production. הביקורת הראשונה של חשבון חדש עשויה לקחת מספר ימים.
+מ-Internal testing ל-Production (בחשבון אישי חדש: דרך Closed testing, ראו צעד 3). הביקורת הראשונה של חשבון חדש עשויה לקחת מספר ימים.
 
 ---
 

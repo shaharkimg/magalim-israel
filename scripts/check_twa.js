@@ -101,9 +101,16 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 check('a privacy policy route exists', app.includes('#/privacy-policy'));
 check('a terms route exists', app.includes('#/terms'));
+for (const p of ['privacy', 'terms', 'delete-account']) {
+  const f = path.join(root, p, 'index.html');
+  const body = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  check(`the public /${p}/ page exists`, body.includes('מגלים'));
+  const open = new Set((body.match(/\[להשלמה: [^\]]+\]/g) || []));
+  if (open.size) todo(`/${p}/ still has details to fill in`, [...open].join(' '));
+}
 check('an in-app account deletion path exists (Play requires one)', html.includes('deleteAccountBtn'));
 
 console.log(failures ? `\n${failures} FAILURE(S)\n`
-  : pending ? `\nconsistent — ${pending} step(s) still waiting on Play Console\n`
+  : pending ? `\nconsistent — ${pending} step(s) still waiting (see TODO)\n`
   : '\nTWA packaging is consistent\n');
 process.exit(failures ? 1 : 0);

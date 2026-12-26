@@ -34,6 +34,12 @@ echo "== phase B: lockdown"
 $P -1 -f migrations_hardening_2_lockdown.sql >/dev/null
 $P -1 -f migrations_hardening_2_lockdown.sql >/dev/null   # must be re-runnable
 run_test tests/test_hardening_b.sql
+echo "== direct writes the app still makes"
+run_test tests/test_app_writes.sql
+echo "== data retention"
+run_test tests/test_data_retention.sql
+echo "== play testers"
+run_test tests/test_play_testers.sql
 echo "== admin add landmark"
 run_test tests/test_admin_add_landmark.sql
 echo "== trip partners"

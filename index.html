@@ -245,6 +245,7 @@ button{font-family:inherit;}
 /* ה-CTA יושב בתחתית - אזור האגודל (§11) */
 .auth-bottom{flex:none;display:flex;flex-direction:column;gap:var(--space-2);padding-top:var(--space-4);}
 .auth-switch{margin:0;text-align:center;font-size:15px;color:var(--text-muted);}
+  .auth-legal{font-size:14px;line-height:1.6;color:var(--text-muted);text-align:center;margin:8px 0 0;text-wrap:pretty}.auth-legal a{color:var(--go-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .auth-switch-bottom{margin-top:auto;padding-top:var(--space-4);}
 .auth-link{border:none;background:none;padding:0 2px;min-height:44px;font:inherit;font-weight:700;color:var(--forest);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
 .auth-guest{border:none;background:none;color:var(--text-muted);font-size:14.5px;padding:var(--space-3);cursor:pointer;font-family:inherit;}
@@ -758,6 +759,7 @@ button{font-family:inherit;}
 .photo-lightbox.show{opacity:1;pointer-events:auto;}
 .photo-lightbox img{max-width:92%;max-height:82%;border-radius:var(--radius-card);object-fit:contain;-webkit-user-select:none;user-select:none;touch-action:pan-y;}
 .photo-lightbox-close{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:16px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1;}
+.photo-lightbox-report{position:absolute;top:calc(env(safe-area-inset-top) + 11px);right:16px;min-height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.15);border:none;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;z-index:1;}
 .photo-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 .photo-lightbox-nav.hidden{display:none;}
 .photo-lightbox-prev{inset-inline-start:12px;}
@@ -1478,6 +1480,13 @@ button{font-family:inherit;}
 .adm-mystery-sub{font-size:13px;color:var(--text-muted);}
 .adm-mystery-actions{display:flex;flex-direction:column;gap:6px;flex:none;}
 /* "ירד גשם — הנחלים מתעוררים" בבית */
+.play-tester{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-4) 0 0;}
+.play-tester h2{margin:0;padding-inline-end:40px;font-size:19px;line-height:1.35;}
+.play-tester p{margin:var(--space-2) 0 var(--space-3);font-size:15px;line-height:1.55;}
+.play-tester .play-tester-note{margin:var(--space-3) 0 0;font-size:14px;color:var(--text-muted);}
+.play-tester-note a{color:var(--go-text);}
+.play-tester .btn{margin-top:var(--space-3);}
+.play-tester-leave{min-height:44px;padding:0;border:none;background:none;color:var(--text-muted);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;}
 .rain-banner{position:relative;background:color-mix(in srgb, var(--cat-water) 10%, var(--surface));border:1px solid color-mix(in srgb, var(--cat-water) 30%, transparent);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-4) 0 0;}
 .rain-banner-head{display:flex;align-items:center;gap:var(--space-2);padding-inline-end:36px;}
 .rain-banner-head .ui-ic{color:var(--cat-water);opacity:1;flex:none;}
@@ -2082,15 +2091,16 @@ input[type=file]{display:none;}
   <div class="full-overlay hidden" id="termsScreen" role="dialog" aria-modal="true" aria-labelledby="termsScreenHeading">
     <button class="sheet-close" id="termsCloseBtn" style="position:absolute;top:16px;left:16px;" aria-label="סגור">✕</button>
     <h1 id="termsScreenHeading" class="overlay-title">תנאי שימוש</h1>
-    <div class="wiz-relaxed-note" style="margin-bottom:16px;"><b>טיוטה</b> — טרם אושרה משפטית, ותוחלף בתוכן סופי לפני השקה רחבה.</div>
-    <p class="t-body">השימוש באפליקציית מגלים כפוף לתנאים כלליים: השירות מוצע כפי שהוא ("as-is"), התוכן נועד למטרות מידע והשראה לטיולים ואינו תחליף לבדיקת תנאי שטח/מזג אוויר/הנחיות רשמיות בזמן אמת, והמשתמשים אחראים לשימוש נכון ובטוח באפליקציה במהלך טיולים בפועל. תנאי שימוש מלאים ומחייבים יפורסמו בהמשך.</p>
+    <p class="t-body">המידע באפליקציה נועד לתכנון ולהשראה, ולא מחליף בדיקה של מזג האוויר, תנאי השטח והנחיות הרשויות. אתם אחראים לבטיחות שלכם בטיול, לתוכן שאתם מעלים ולהתנהגות מכבדת כלפי מטיילים אחרים. השירות מיועד לבני 18 ומעלה.</p>
+    <a class="btn btn-primary btn-block" href="/terms/" style="margin-top:16px;text-decoration:none;">לתנאי השימוש המלאים</a>
   </div>
 
   <div class="full-overlay hidden" id="privacyPolicyScreen" role="dialog" aria-modal="true" aria-labelledby="privacyPolicyScreenHeading">
     <button class="sheet-close" id="privacyPolicyCloseBtn" style="position:absolute;top:16px;left:16px;" aria-label="סגור">✕</button>
     <h1 id="privacyPolicyScreenHeading" class="overlay-title">מדיניות פרטיות</h1>
-    <div class="wiz-relaxed-note" style="margin-bottom:16px;"><b>טיוטה</b> — טרם אושרה משפטית, ותוחלף בתוכן סופי לפני השקה רחבה.</div>
-    <p class="t-body">מגלים שומרת מידע הדרוש להפעלת השירות בלבד — פרטי חשבון, ביקורים ותמונות שהעליתם, רשימת משאלות, וקשרי חברים/קבוצות. אנחנו לא חושפים מיקום חי בזמן אמת, ואתם שולטים במי רואה את הפעילות שלכם דרך הגדרות → פרטיות. אפשר למחוק את החשבון ואת כל המידע האישי הנלווה בכל עת. מדיניות פרטיות מלאה ומחייבת תפורסם בהמשך.</p>
+    <p class="t-body">מגלים שומרת את המידע שדרוש להפעלת השירות: פרטי חשבון, ביקורים ותמונות שהעליתם, יעדים ששמרתם וקשרי חברים וקבוצות. המיקום החי שלכם לא מוצג למשתמשים אחרים, ואתם בוחרים מי רואה את הפעילות שלכם בהגדרות ← פרטיות.</p>
+    <a class="btn btn-primary btn-block" href="/privacy/" style="margin-top:16px;text-decoration:none;">למדיניות הפרטיות המלאה</a>
+    <a class="btn btn-outline btn-block" href="/delete-account/" style="margin-top:8px;text-decoration:none;">איך מוחקים חשבון</a>
   </div>
 
   <div class="full-overlay hidden" id="helpScreen" role="dialog" aria-modal="true" aria-labelledby="helpScreenHeading">
@@ -2214,6 +2224,7 @@ input[type=file]{display:none;}
         <span id="authSwitchText">עדיין אין לכם חשבון?</span>
         <button type="button" class="auth-link" id="authSwitchBtn">הירשמו</button>
       </p>
+      <p class="auth-legal" id="authLegal">בהרשמה אתם מאשרים שמלאו לכם 18 ומסכימים ל<a href="/terms/" target="_blank" rel="noopener">תנאי השימוש</a>. <a href="/privacy/" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>
     </div>
 
     <!-- איפוס סיסמה (מנגנון קיים) -->
@@ -2299,6 +2310,9 @@ input[type=file]{display:none;}
       <section class="home-feature" aria-label="ההמלצה שלנו להיום">
         <div id="homeNextGoal"></div>
       </section>
+
+      <!-- קריאה לבודקים לקראת Google Play (renderPlayTesterCard) - רק למחוברים באנדרואיד -->
+      <div id="playTesterCard" class="hidden"></div>
 
       <div class="section-head" id="homeDailyHead"><h2>עוד מקומות <br>בשבילכם</h2></div>
       <div id="homeDaily"></div>
@@ -2972,12 +2986,13 @@ input[type=file]{display:none;}
     <img id="photoLightboxImg" alt="">
     <button type="button" class="photo-lightbox-nav photo-lightbox-next" id="photoLightboxNext" aria-label="התמונה הבאה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="photo-lightbox-counter" id="photoLightboxCounter"></div>
+    <button type="button" class="photo-lightbox-report" id="photoLightboxReport">דיווח על התמונה</button>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226k1"></script>
+<script type="module" src="./app.js?v=20261226l1"></script>
 </body>
 </html>
