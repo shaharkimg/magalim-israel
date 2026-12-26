@@ -512,10 +512,6 @@ button{font-family:inherit;}
   .admin-screen .adm-tiles{grid-template-columns:repeat(4,minmax(0,1fr));}
   .admin-screen .adm-tiles-3{grid-template-columns:repeat(3,minmax(0,1fr));}
 
-  .feature{margin-inline:0;border-radius:var(--radius-hero);overflow:hidden;}
-  .feature-media{height:min(60vh, 520px);}
-  .more-row{margin-inline:0;padding-inline:0;}
-  .home-head-title{font-size:96px;}
 }
 
 .lm-pin-wrap{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;}
@@ -1224,7 +1220,7 @@ button{font-family:inherit;}
 .atlas-pct-label{font:500 13px/1.3 var(--font-sans);color:rgba(238,242,246,.7);}
 .atlas-sub{margin-top:var(--space-3);font-size:13.5px;line-height:1.5;color:rgba(238,242,246,.72);}
 .atlas-regions{display:flex;flex-direction:column;gap:8px;margin-top:var(--space-4);}
-.atlas-region{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:var(--space-2);font-size:12.5px;color:rgba(238,242,246,.82);}
+.atlas-region{display:grid;grid-template-columns:62px 1fr 52px;align-items:center;gap:var(--space-2);font-size:12.5px;color:rgba(238,242,246,.82);}
 .atlas-region-bar{height:4px;border-radius:4px;background:rgba(238,242,246,.12);overflow:hidden;}
 .atlas-region-bar i{display:block;height:100%;background:#3DDB84;border-radius:4px;transition:width .8s var(--ease-out);}
 .atlas-region-n{text-align:end;font-variant-numeric:tabular-nums;color:rgba(238,242,246,.6);direction:ltr;}
@@ -1271,6 +1267,52 @@ button{font-family:inherit;}
 .almost-text{flex:1;min-width:0;font-size:15px;line-height:1.45;color:var(--text);}
 .almost-text b{font-weight:700;}
 .weekend-idea{display:flex;align-items:center;gap:var(--space-3);width:100%;text-align:start;background:transparent;border:0;border-bottom:1px solid var(--rule-soft);border-radius:0;padding:var(--space-3) 0;margin:0;cursor:pointer;box-shadow:none;font-family:inherit;color:var(--text);transition:background .15s;}
+
+/* ---------- מסך הבית במחשב ---------- */
+/* פריסה לרוחב במקום טור-טלפון: כותרת לצד חיפוש, צילום לצד פרטי היעד, אטלס לצד האתגרים.
+   גובה הצילום נגזר מגובה .app-shell (min(780px,90vh)) כדי שהכפתור הראשי ייראה בלי גלילה. */
+@media (min-width:900px){
+  .view > .home-scroll{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:var(--space-4);align-content:start;grid-auto-rows:max-content;
+    padding-inline:max(var(--space-6), calc((100% - 1040px) / 2));}
+  .home-scroll > *{grid-column:1 / -1;min-width:0;}
+  .home-masthead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--space-4);align-items:center;}
+  .masthead-line{grid-column:1 / -1;}
+  .home-head-title{grid-row:2 / span 2;font-size:84px;margin:var(--space-2) 0 0;}
+  .home-head-title br,.home-scroll .section-head br{display:none;}
+  .home-search{align-self:end;margin-top:var(--space-3);}
+
+  .home-feature{margin-top:var(--space-5);}
+  .feature{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);margin-inline:0;padding:0;border-radius:var(--radius-hero);overflow:hidden;}
+  .feature-media{height:auto;min-height:clamp(270px, calc(min(780px, 90vh) - 340px), 380px);}
+  .feature-media::after{background:linear-gradient(to bottom, rgba(var(--scrim-rgb),.6) 0, rgba(var(--scrim-rgb),0) 72px),
+    linear-gradient(to top, color-mix(in srgb, var(--deep) 88%, transparent) 0, color-mix(in srgb, var(--deep) 66%, transparent) 130px, transparent 230px);}
+  .feature-match{color:#EEF2F6;}
+  .feature-media .photo-fallback .pf-mark{transform:scale(.8);margin-bottom:90px;}
+  .feature-overlay{bottom:var(--space-5);}
+  .feature-name{font-size:68px;}
+  .feature-name.is-long{font-size:46px;line-height:.95;}
+  .feature-panel{margin:var(--space-3);padding:var(--space-5);display:flex;flex-direction:column;justify-content:center;}
+  .feature-facts{grid-template-columns:1fr;}
+  .feature-fact{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:clamp(8px, 1.4vh, 14px) 0;}
+  .feature-fact+.feature-fact{border-inline-start:0;border-top:1px solid var(--rule-soft);padding-inline-start:0;}
+  .feature-fact dt{font-size:14px;}
+  .feature-fact dd{margin:0;}
+
+  /* עכבר בלי גלילה אופקית: פס-גלילה גלוי, אחרת הכרטיסים האחרונים לא נגישים */
+  .more-row{margin-inline:0;padding-inline:0;padding-bottom:var(--space-3);scrollbar-width:thin;scrollbar-color:var(--rule) transparent;}
+  .more-row::-webkit-scrollbar{display:block;height:8px;}
+
+  .home-scroll > .home-atlas{grid-column:1;}
+  .home-scroll > #homeWeeklyChallengeHead{grid-column:2;margin-top:var(--space-7);}
+  #homeWeeklyChallenge,#homeWeeklyChallenge .ticket{height:100%;}
+  #homeWeeklyChallenge .ticket-main{display:flex;flex-direction:column;justify-content:center;}
+
+  #homeWeekend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);}
+  #homeWeekend .weekend-idea{border-bottom:0;border-top:1px solid var(--rule-soft);align-items:flex-start;}
+
+  #bottomNav{justify-content:center;}
+  #bottomNav .nav-btn{flex:0 1 150px;}
+}
 
 /* Hero metric של "ישראל שלי" - טבעת-התקדמות + נתון ראשי, במקום שורת-טקסט קטנה */
 .israel-hero{display:flex;align-items:center;gap:var(--space-4);margin:0 0 var(--space-4);}
@@ -2209,7 +2251,7 @@ input[type=file]{display:none;}
         <div id="homeNextGoal"></div>
       </section>
 
-      <div class="section-head" id="homeDailyHead"><h2>עוד מקומות<br>בשבילכם</h2></div>
+      <div class="section-head" id="homeDailyHead"><h2>עוד מקומות <br>בשבילכם</h2></div>
       <div id="homeDaily"></div>
 
       <!-- החידה השבועית (renderMysteryCard) - מתפרסמת כל שישי ב-8:00 -->
@@ -2876,6 +2918,6 @@ input[type=file]{display:none;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/canvas-confetti@1.9.3/dist/confetti.browser.js" integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+" crossorigin="anonymous"></script>
-<script type="module" src="./app.js?v=20261226b1"></script>
+<script type="module" src="./app.js?v=20261226c1"></script>
 </body>
 </html>
