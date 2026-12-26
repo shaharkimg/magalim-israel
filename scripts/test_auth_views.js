@@ -34,6 +34,7 @@ globalThis.$ = el;
 globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
 globalThis.uiIcon = () => '<svg/>';
 globalThis.authGateMessage = null;
+globalThis.authGateTitle = null;
 globalThis.authMode = 'login';
 el('authPassword').setAttribute('minlength', '6');
 
@@ -79,6 +80,17 @@ check('login hides the name field', !visible('nameField'));
 check('login shows "forgot password"', visible('forgotPasswordLink'));
 check('login CTA', el('authSubmit').textContent === 'התחברות', el('authSubmit').textContent);
 check('current-password autocomplete', el('authPassword').getAttribute('autocomplete') === 'current-password');
+
+console.log('\n3b. a guest stopped mid-action sees why, in both modes');
+authGateTitle = 'רוצים לסמן שכבשתם?';
+setAuthMode('login');
+check('gate title replaces the welcome-back title', el('authTitle').textContent === authGateTitle, el('authTitle').textContent);
+check('login intro speaks about logging in', /^התחברו/.test(el('authIntroText').textContent), el('authIntroText').textContent);
+setAuthMode('signup');
+check('gate title survives the switch', el('authTitle').textContent === authGateTitle);
+check('signup intro speaks about signing up', /^צרו חשבון/.test(el('authIntroText').textContent), el('authIntroText').textContent);
+authGateTitle = null; setAuthMode('login');
+check('plain login keeps its own title', el('authTitle').textContent === 'טוב לראות אתכם שוב');
 
 console.log('\n4. validation rejects before anything reaches the backend');
 const attempt = (mode, name, email, password) => {
