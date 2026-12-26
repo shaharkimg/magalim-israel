@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226c1";
+const APP_VERSION = "20261226d1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -167,6 +167,13 @@ function pointsForLandmark(l){
   const base = effortClassFor(l).xp;
   const mult = DIFF_XP_MULTIPLIER[l.difficulty] != null ? DIFF_XP_MULTIPLIER[l.difficulty] : 1;
   return Math.max(5, Math.round(base*mult/5)*5);
+}
+// טווח הניקוד של רמת-מאמץ, מהיעד הקל ביותר עד הקשה ביותר - אותו חישוב ועיגול כמו
+// pointsForLandmark, כדי שהמקרא יראה מספרים שבאמת מופיעים על היעדים.
+function effortPtsRange(tier){
+  const mults = Object.values(DIFF_XP_MULTIPLIER);
+  const pts = m => Math.max(5, Math.round(tier.xp*m/5)*5);
+  return pts(Math.min(...mults))+"–"+pts(Math.max(...mults));
 }
 function tierForDb(rawDifficulty){ return DIFF_TIER_BY_DB[rawDifficulty] || DIFF_TIERS[0]; }
 // dict בצורת {dbValue:{label}} - לשימוש ב-buildChips/צ'יפים ידניים שממפתחים data-id=dbValue
@@ -4535,7 +4542,7 @@ function openPreview(id){
   $("destPreviewFacts").innerHTML = (distText ? '<span class="place-meta-item">'+distText.replace(/ · $/,"")+'</span>' : "")
     + '<span class="place-meta-item">'+uiIcon("difficulty",13)+previewTier.label+'</span>'
     + (l.duration ? '<span class="place-meta-item">'+uiIcon("duration",13)+l.duration+'</span>' : "")
-    + '<span class="place-pts">+'+previewTier.xp+'</span>';
+    + '<span class="place-pts">+'+pointsForLandmark(l)+'</span>';
   $("destPreviewTrip").innerHTML = uiIcon("family",17);
   $("destPreviewWish").innerHTML = uiIcon("heart",17);
   $("destPreviewWish").classList.toggle("active", !!wished);
@@ -4650,15 +4657,31 @@ function renderDiscoveryCarousel(){
   if($("mapListSheet").classList.contains("open")) renderMapList();
 }
 // אותם יעדים שבקרוסלה, כרשימה מלאה. הקרוסלה היא ההצצה; זו התצוגה שאפשר לגלול בה.
+// הרשימה עצמה קצרה (הקרובים למרכז המפה), אבל הכותרת תמיד אומרת כמה יעדים באמת יש באזור.
+const AREA_LIST_LIMIT = 30, AREA_PANEL_LIMIT = 40;
 let discoveryList = [];
+let discoveryTotal = 0;
+function landmarksInMapArea(){
+  const bounds = leafletMap.getBounds(), center = leafletMap.getCenter();
+  return filteredLandmarks()
+    .filter(l=> bounds.contains([l.lat,l.lon]))
+    .map(l=> ({ l, d: haversine(center.lat,center.lng,l.lat,l.lon) }))
+    .sort((a,b)=> a.d - b.d)
+    .map(x=> x.l);
+}
+function areaCountLabel(n){
+  return n===0 ? "אין יעדים באזור המוצג" : n===1 ? "יעד אחד באזור המוצג" : n.toLocaleString()+" יעדים באזור המוצג";
+}
+function areaCapNoteHtml(shown, total){
+  return total > shown ? '<p class="list-cap-note">מוצגים '+shown+' הקרובים למרכז המפה. התקרבו במפה כדי לראות עוד.</p>' : "";
+}
 function renderMapList(){
   const el = $("mapListBody");
   if(!el) return;
-  $("mapListTitle").textContent = discoveryList.length
-    ? discoveryList.length + " יעדים באזור המוצג"
-    : "אין יעדים באזור המוצג";
+  $("mapListTitle").textContent = areaCountLabel(discoveryTotal);
   el.innerHTML = discoveryList.length
-    ? discoveryList.map(l=> placeCardHtml(l)).join("")
+    ? areaCapNoteHtml(discoveryList.length, discoveryTotal)
+      + discoveryList.map(l=> placeCardHtml(l, { photo: landmarkPhotos[l.id] })).join("")
     : emptyStateHtml({ icon: uiIcon("compass",26), title:"אין יעדים באזור המוצג",
         sub:"הזיזו את המפה או הרחיבו את הסינון כדי לראות עוד." });
   el.querySelectorAll(".mini-card").forEach(card=> card.onclick = ()=>{
@@ -4681,15 +4704,12 @@ function fillDiscoveryCarousel(){
   const el = $("discoveryCarousel");
   section.classList.toggle("hidden", !!previewId);
   if(previewId) return;
-  const bounds = leafletMap.getBounds();
-  const center = leafletMap.getCenter();
-  const list = filteredLandmarks()
-    .filter(l=> bounds.contains([l.lat,l.lon]))
-    .sort((a,b)=> haversine(center.lat,center.lng,a.lat,a.lon) - haversine(center.lat,center.lng,b.lat,b.lon))
-    .slice(0,30);
+  const inArea = landmarksInMapArea();
+  const list = inArea.slice(0, AREA_LIST_LIMIT);
   discoveryList = list;
+  discoveryTotal = inArea.length;
   const headText = $("discoveryHeadingText");
-  if(headText) headText.textContent = list.length ? list.length+" יעדים באזור המוצג" : "אין יעדים באזור המוצג";
+  if(headText) headText.textContent = areaCountLabel(discoveryTotal);
   if(!list.length){
     el.innerHTML = '<div class="discovery-empty">אין יעדים באזור המוצג — נסו לזוז במפה או לרענן את הסינון.</div>';
     syncScrollFade(el);
@@ -4760,9 +4780,10 @@ function renderMapSidePanel(){
     };
     $("panelDetailBtn").onclick = ()=> goToDestination(l.id);
   } else {
-    const bounds = leafletMap.getBounds();
-    const list = filteredLandmarks().filter(l=>bounds.contains([l.lat,l.lon])).slice(0,40);
-    panel.innerHTML = '<div class="side-panel-head"><h3>יעדים באזור</h3></div><div class="side-list">' + list.map(l=>{
+    const inArea = landmarksInMapArea();
+    const list = inArea.slice(0, AREA_PANEL_LIMIT);
+    panel.innerHTML = '<div class="side-panel-head"><h3>'+areaCountLabel(inArea.length)+'</h3></div>'
+      + areaCapNoteHtml(list.length, inArea.length) + '<div class="side-list">' + list.map(l=>{
       return placeCardHtml(l, { photo: landmarkPhotos[l.id], region:false });
     }).join("") + '</div>';
     panel.querySelectorAll(".mini-card").forEach(card=>{
@@ -4802,7 +4823,7 @@ function wireStaticUI(){
     + '<div class="diff-legend-row"><span class="legend-state legend-selected"></span> נבחר עכשיו</div>'
     + '<div class="legend-title legend-title-gap">ניקוד — לפי המאמץ</div>'
     + Object.values(EFFORT_TIERS).map(t=>
-        `<div class="diff-legend-row"><span class="legend-pts">+${t.xp}</span> ${t.label} <span class="legend-hint">${t.hint}</span></div>`
+        `<div class="diff-legend-row"><span class="legend-pts">+${effortPtsRange(t)}</span> ${t.label} <span class="legend-hint">${t.hint}</span></div>`
       ).join("");
   $("diffLegendBtn").onclick = (e)=>{
     e.stopPropagation();
@@ -5532,20 +5553,21 @@ function openDetail(id){
       <div class="lm-coord" aria-hidden="true">${coordLabel(l)}</div>
       ${userLoc ? `<div class="lm-from-you">${uiIcon("region",13)} ${Math.round(haversine(userLoc.lat,userLoc.lon,l.lat,l.lon))} ק"מ ממך · כ-${estimateDriveMinutes(haversine(userLoc.lat,userLoc.lon,l.lat,l.lon))} דק׳ נסיעה (משוער)</div>` : ""}
     </div></div>
-    <div id="photoGalleryBox" data-stage="mid"></div>
-    <p class="lm-desc" data-stage="mid">${l.desc}</p>
-    <div class="lm-stats" data-stage="mid">
+    <!-- העובדות שמחליטות אם לצאת - ישר אחרי השם, לפני התיאור, כדי שייראו בלי לגלול -->
+    <div class="lm-stats">
       <div class="lm-stat"><div class="v">${tierDotHtml(tierForDb(l.difficulty))}${tierForDb(l.difficulty).label}</div><div class="l">קושי</div></div>
       ${l.duration ? `<div class="lm-stat"><div class="v">${l.duration}</div><div class="l">זמן משוער</div></div>` : ""}
       ${l.distanceKm!=null ? `<div class="lm-stat"><div class="v">${l.distanceKm} ק"מ</div><div class="l">הליכה</div></div>` : ""}
       <div class="lm-stat"><div class="v">${conquestEntry ? '<span class="ltr">✓ '+conquestEntry.xp_awarded.toLocaleString()+'</span>' : '<span class="ltr">+'+pointsForLandmark(l)+'</span>'}</div><div class="l">${conquestEntry ? "נכבש" : effortClassFor(l).label}</div></div>
     </div>
-    ${isWaterSite(l) ? `<div id="waterReportsBox" data-stage="mid" data-landmark="${escapeHtml(id)}"></div>` : ""}
-    <div class="lm-important-head" data-stage="full">${uiIcon("warning",15)} חשוב לדעת לפני שיוצאים</div>
-    <div class="amenity-row" data-stage="full">${amenities.map(a=>`<span class="amenity-chip">${a}</span>`).join("")}</div>
-    <div id="fieldReportsBox" data-stage="full"></div>
-    <div id="tripPartnersBox" data-stage="mid"></div>
-    ${l.officialUrl ? `<a href="${l.officialUrl}" target="_blank" rel="noopener noreferrer" class="lm-official-link" data-stage="full">מידע נוסף באתר הרשמי</a>` : ""}
+    <div id="photoGalleryBox"></div>
+    <p class="lm-desc">${l.desc}</p>
+    ${isWaterSite(l) ? `<div id="waterReportsBox" data-landmark="${escapeHtml(id)}"></div>` : ""}
+    <div class="lm-important-head">${uiIcon("warning",15)} חשוב לדעת לפני שיוצאים</div>
+    <div class="amenity-row">${amenities.map(a=>`<span class="amenity-chip">${a}</span>`).join("")}</div>
+    <div id="fieldReportsBox"></div>
+    <div id="tripPartnersBox"></div>
+    ${l.officialUrl ? `<a href="${l.officialUrl}" target="_blank" rel="noopener noreferrer" class="lm-official-link">מידע נוסף באתר הרשמי</a>` : ""}
     ${visitedEntry ? `<div class="checkin-status ok"><span class="ic">✓</span> כבשת את היעד הזה ב-${new Date(visitedEntry.visited_at).toLocaleDateString('he-IL')}${visitedEntry.pending?' · ממתין לסנכרון':''}</div>` : ""}
     <!-- RTL: הראשון בתור הוא הימני ביותר, שם האגודל נוחת ראשון - לכן "כבשתי" ראשון ו-Waze אחרון -->
     <div class="lm-actions">
@@ -5560,7 +5582,7 @@ function openDetail(id){
           : `<button class="btn btn-secondary btn-block" id="detailReviewBtn">${uiIcon("camera",16)} ${visitedEntry.photo_url||visitedEntry.note ? "עריכת התמונה והביקורת שלכם" : "הוספת תמונה וביקורת"}</button>`)
         : `<button class="btn btn-secondary btn-block" id="startTripBtn">יוצאים לדרך</button>`}
     </div>
-    <button type="button" id="reportPlaceInfoBtn" data-stage="full" style="display:block;margin:16px auto 4px;background:none;border:none;color:var(--text-muted);font-size:13.5px;text-decoration:underline;cursor:pointer;">מצאת מידע לא נכון? דווח על טעות</button>
+    <button type="button" id="reportPlaceInfoBtn" style="display:block;margin:16px auto 4px;background:none;border:none;color:var(--text-muted);font-size:13.5px;text-decoration:underline;cursor:pointer;">מצאת מידע לא נכון? דווח על טעות</button>
   `;
   wireWazeButton($("detailWazeBtn"), l);
   const startTripBtn = $("startTripBtn");
