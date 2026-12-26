@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226h1";
+const APP_VERSION = "20261226i1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -1460,9 +1460,7 @@ function celebrate(steps){
   const card = $("celebrateCard");
   const reducedMotion = prefersReducedMotion();
   let i = 0;
-  clearTimeout(celebrate._t);
   const dismiss = ()=>{
-    clearTimeout(celebrate._t);
     overlay.classList.remove("show");
     setTimeout(()=> overlay.classList.add("hidden"), 220);
     overlay.onclick = null;
@@ -1494,7 +1492,7 @@ function celebrate(steps){
         <div class="bar"><i style="width:${s.progress.pct}%"></i></div>
         <div class="celebrate-progress-hint">${s.progress.hint}</div>
       </div>` : "";
-    const tapHint = (!s.actions && i===steps.length-1) ? `<div class="celebrate-tap-hint">געו כדי להמשיך לגלות</div>` : "";
+    const nextBtn = s.actions ? "" : `<div class="celebrate-actions"><button type="button" class="btn btn-primary" data-celebrate-next>${i===steps.length-1 ? "סיום" : "המשך"}</button></div>`;
     // חותמת-דואר עם התאריך בראש הכרטיס: רגע ההצלחה נרשם כמו עמוד בדרכון
     const postmark = (s.xp!=null || s.stampId || s.levelIndex!=null)
       ? `<div class="celebrate-postmark" aria-hidden="true">${new Date().toLocaleDateString("he-IL",{day:"2-digit",month:"2-digit",year:"numeric"})} · מגלים</div>` : "";
@@ -1509,7 +1507,7 @@ function celebrate(steps){
       + (s.region ? `<div class="celebrate-region">${s.region}</div>` : "")
       + progressHtml
       + actionsHtml
-      + tapHint;
+      + nextBtn;
     if(s.xp!=null) animateXpCount($("celebrateXpNum"), s.xp);
     if(s.haptic) haptic(s.haptic);
     if(s.confetti && !reducedMotion && window.confetti){
@@ -1526,13 +1524,12 @@ function celebrate(steps){
         };
       });
       // מיקוד בכפתור הראשון - כדי ש-VoiceOver/מקלדת יגיעו לשאלה ולא יישארו מאחורי השכבה
-      const first = card.querySelector("[data-action-i]");
-      if(first) setTimeout(()=> first.focus({ preventScroll:true }), 60);
     }
-    clearTimeout(celebrate._t);
-    // s.hold: כרטיס שמחכה לתשובה לא נעלם לבד - שאלה שנסגרת אחרי 5 שניות לא נותנת זמן לענות
-    // (ובקורא-מסך בכלל לא). הקשה על הרקע עדיין מדלגת.
-    if(!s.hold) celebrate._t = setTimeout(advance, s.actions ? 5000 : 1900);
+    const next = card.querySelector("[data-celebrate-next]");
+    if(next) next.onclick = e=>{ e.stopPropagation(); advance(); };
+    const first = card.querySelector("[data-action-i]") || next;
+    if(first) setTimeout(()=> first.focus({ preventScroll:true }), 60);
+    // אין מעבר אוטומטי: כרטיס שנעלם אחרי שתי שניות לא נותן זמן לקרוא את הניקוד ולענות.
   };
   const advance = ()=>{
     i++;
@@ -2704,7 +2701,8 @@ function openInvitePreview(code, data){
     closeSheet("inviteSheet","inviteScrim");
     toast(data.invite_type==="circle" ? "הצטרפת למעגל!" : "עכשיו אתם חברים!");
     await bootUserData();
-    navigate(data.invite_type==="circle" ? "#/board" : "#/profile");
+    navigate("#/board");
+    switchBoardTab(data.invite_type==="circle" ? "group" : "leaders");
   };
   $("inviteDismissBtn").onclick = ()=>{ closeSheet("inviteSheet","inviteScrim"); navigate("#/map"); };
   openSheet("inviteSheet","inviteScrim");
@@ -5915,7 +5913,6 @@ function waterReportStep(l){
     title: "איך המים במסלול?",
     subtitle: l.name,
     sub: "הדיווח שלך יופיע בעמוד היעד לכל המטיילים, עם התאריך של היום",
-    hold: true,
     stackActions: true,
     actions: [
       { label: FIELD_REPORT_LABELS.water.flowing, primary:true, continueAfter:true, onClick:()=> submitWaterReport(l.id, "flowing") },
@@ -5982,9 +5979,13 @@ function startCheckin(l){
 function runGpsCheck(l){
   const statusEl = $("gpsStatus"), photoStep = $("photoStep");
   checkinFix = null;
-  const fail = (msg)=>{
+  const fail = (msg, tooFar)=>{
     statusEl.className="checkin-status bad";
-    statusEl.innerHTML = '<span class="ic">✕</span> '+escapeHtml(msg)+' <button type="button" class="btn btn-outline btn-sm" id="gpsRetryBtn" style="margin-inline-start:8px;">נסו שוב</button>';
+    statusEl.innerHTML = '<span class="ic">✕</span><span class="checkin-status-text">'+escapeHtml(msg)+'</span>'
+      +'<div class="checkin-status-actions">'
+      +(tooFar ? '<button type="button" class="btn btn-primary" id="gpsNavBtn">נווטו ליעד</button>' : '')
+      +'<button type="button" class="btn btn-outline" id="gpsRetryBtn">נסו שוב</button></div>';
+    if(tooFar) $("gpsNavBtn").onclick = ()=>{ track("navigation_started", { landmark_id: l.id }); openWazeNavigation(l.lat, l.lon, l.name); };
     photoStep.classList.add("hidden");
     const retry = $("gpsRetryBtn");
     if(retry) retry.onclick = ()=>{
@@ -6003,7 +6004,7 @@ function runGpsCheck(l){
       statusEl.innerHTML = '<span class="ic">✓</span> אומת! את/ה במרחק '+Math.round(d)+' מטר מהיעד';
       photoStep.classList.remove("hidden");
     } else {
-      fail('את/ה במרחק '+(d/1000).toFixed(1)+' ק"מ מהיעד — יש להגיע עד 1.5 ק"מ כדי לבצע צ׳ק-אין');
+      fail('את/ה במרחק '+(d/1000).toFixed(1)+' ק"מ מהיעד — יש להגיע עד 1.5 ק"מ כדי לבצע צ׳ק-אין', true);
     }
   }, err=>{
     fail(geoErrorMessage(err));
@@ -6557,15 +6558,20 @@ function renderPlaceListSheet(title, list, subtitle){
   $("regionSheetTitle").textContent = title;
   const visitedIds = new Set(myVisits.map(v=>v.landmark_id));
   const subtitleHtml = subtitle ? `<p class="region-sheet-subtitle">${escapeHtml(subtitle)}</p>` : "";
-  $("regionSheetBody").innerHTML = subtitleHtml + list.map(l=>{
+  const visited = list.filter(l=>visitedIds.has(l.id)), remaining = list.filter(l=>!visitedIds.has(l.id));
+  // מאות שורות "מקום שעוד לא גילית" שלא מגיבות ללחיצה לא עוזרות לאף אחד - את מה שנותר מראים במפה
+  const visitedHtml = visited.map(l=>{
     const cat = CATEGORIES[l.category];
-    if(visitedIds.has(l.id)){
-      const photoUrl = landmarkPhotos[l.id];
-      const thumb = photoUrl ? `<img src="${safeUrl(photoUrl)}" loading="lazy" decoding="async" alt="${escapeHtml(l.name)}">` : catIconSvg(cat.icon,20);
-      return `<div class="region-place-row visited" data-goto="${l.id}" role="button" tabindex="0" aria-label="${l.name}"><div class="thumb">${thumb}</div><div class="info"><div class="name">${l.name}</div><div class="sub">${tierDotHtml(tierForDb(l.difficulty))}${tierForDb(l.difficulty).label} · ${cat.label}</div></div></div>`;
-    }
-    return `<div class="region-place-row locked"><div class="thumb mystery">?</div><div class="info"><div class="name">מקום שעוד לא גילית</div><div class="sub">${tierDotHtml(tierForDb(l.difficulty))}${tierForDb(l.difficulty).label} · ${cat.label}</div></div></div>`;
+    const photoUrl = landmarkPhotos[l.id];
+    const thumb = photoUrl ? `<img src="${safeUrl(photoUrl)}" loading="lazy" decoding="async" alt="${escapeHtml(l.name)}">` : catIconSvg(cat.icon,20);
+    return `<div class="region-place-row visited" data-goto="${l.id}" role="button" tabindex="0" aria-label="${l.name}"><div class="thumb">${thumb}</div><div class="info"><div class="name">${l.name}</div><div class="sub">${tierDotHtml(tierForDb(l.difficulty))}${tierForDb(l.difficulty).label} · ${cat.label}</div></div></div>`;
   }).join("");
+  const remainingText = remaining.length===1 ? "הצג במפה את היעד שנותר" : `הצג במפה את ${remaining.length} היעדים שנותרו`;
+  $("regionSheetBody").innerHTML = subtitleHtml
+    + (visited.length ? `<div class="stamp-section-head">כבשתם כאן ${visited.length===1 ? "יעד אחד" : visited.length+" יעדים"}</div>` + visitedHtml
+        : '<div class="friends-empty">עוד לא כבשתם כאן יעד. הראשון מחכה לכם במפה.</div>')
+    + (remaining.length ? `<button type="button" class="btn btn-primary btn-block show-more" id="regionRemainingBtn">${remainingText}</button>` : "");
+  if(remaining.length) $("regionRemainingBtn").onclick = ()=>{ closeSheet("regionSheet","regionScrim"); showPlacesOnMap(remaining, title); };
   $("regionSheetBody").querySelectorAll("[data-goto]").forEach(elm=>{
     const go = ()=>{ closeSheet("regionSheet","regionScrim"); goToDestination(elm.dataset.goto); };
     elm.onclick = go;
@@ -6834,6 +6840,30 @@ function wireMiniCardKeydown(container){
     card.onkeydown = e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); card.onclick && card.onclick(); } };
   });
 }
+// קיצורים לחיפוש ריק או בלי תוצאות: כל אחד פותח את המפה עם סינון אחד, נקי משאריות קודמות
+const SEARCH_SHORTCUTS = [
+  { label:"לידי", set:f=>{ f.maxDist = 15; }, near:true },
+  { label:"מים", set:f=>{ f.water = true; } },
+  { label:"עם ילדים", set:f=>{ f.family = true; } },
+  { label:"קל", set:f=>{ f.diffs = ["easy"]; } },
+  { label:"עד שעה", set:f=>{ f.duration = "short"; } },
+  { label:"מתאים לעגלות", set:f=>{ f.accessible = true; } },
+];
+function searchShortcutsHtml(title){
+  return `<div class="section-head" style="margin-top:0;"><h2>${title}</h2></div>
+    <div class="chip-row search-shortcuts">${SEARCH_SHORTCUTS.map((c,i)=>`<button type="button" class="chip" data-shortcut="${i}">${c.label}</button>`).join("")}</div>`;
+}
+function wireSearchShortcuts(el){
+  el.querySelectorAll("[data-shortcut]").forEach(btn=> btn.onclick = ()=>{
+    const c = SEARCH_SHORTCUTS[Number(btn.dataset.shortcut)];
+    closeSheet("searchSheet","searchScrim");
+    if(c.near && !userLoc) $("locateBtn").click();
+    filters = defaultFilters();
+    c.set(filters);
+    navigate("#/map");
+    renderMap(); syncFilterUI(); syncQuickChips();
+  });
+}
 function renderSearchDefault(){
   const el = $("searchResults");
   const recent = getRecentSearches();
@@ -6847,7 +6877,8 @@ function renderSearchDefault(){
     html += `<div class="section-head"${recent.length?"":' style="margin-top:0;"'}><h2>נצפו לאחרונה</h2></div>`
       + viewed.map(l=> searchMiniCardHtml(l, REGIONS[l.region])).join("");
   }
-  el.innerHTML = html || '<div class="empty-state">חפשו יעד לפי שם, אזור או קטגוריה.</div>';
+  el.innerHTML = html || searchShortcutsHtml("או התחילו מכאן");
+  wireSearchShortcuts(el);
   el.querySelectorAll("[data-recent-q]").forEach(chip=> chip.onclick = ()=>{
     $("searchInput").value = chip.dataset.recentQ;
     renderSearchResults(chip.dataset.recentQ);
@@ -6859,7 +6890,8 @@ function renderSearchResults(query){
   const el = $("searchResults");
   const results = searchLandmarks(query);
   if(!results.length){
-    el.innerHTML = '<div class="empty-state">לא מצאנו יעדים תואמים.</div>';
+    el.innerHTML = '<div class="empty-state">לא מצאנו יעד כזה. נסו שם קצר יותר או אזור.</div>' + searchShortcutsHtml("אולי יתאים לכם");
+    wireSearchShortcuts(el);
     return;
   }
   el.innerHTML = results.map(l=> searchMiniCardHtml(l, REGIONS[l.region]+" · "+tierDotHtml(tierForDb(l.difficulty))+tierForDb(l.difficulty).label)).join("");
@@ -7409,7 +7441,7 @@ async function openTripManageSheet(){
       const rows = reqs.map(r=>{
         const av = safeUrl(r.avatar_url) ? `<img src="${safeUrl(r.avatar_url)}" alt="">` : escapeHtml((r.name||"?").charAt(0));
         const act = r.status==="pending"
-          ? `<button class="btn btn-primary" data-req="${escapeHtml(r.id)}" data-accept="1" type="button">אישור</button><button class="btn btn-ghost" data-req="${escapeHtml(r.id)}" data-accept="0" type="button">דחייה</button>`
+          ? `<div class="trip-request-actions"><button class="btn btn-primary" data-req="${escapeHtml(r.id)}" data-accept="1" type="button">אישור</button><button class="btn btn-ghost" data-req="${escapeHtml(r.id)}" data-accept="0" type="button">דחייה</button></div>`
           : `<span class="trip-badge">אושר/ה ✓</span>`;
         return `<div class="trip-request"><div class="trip-avatar">${av}</div>
           <div class="trip-card-main"><div class="trip-card-title">${escapeHtml(r.name)}</div>${r.message?`<div class="trip-request-msg">${escapeHtml(r.message)}</div>`:""}</div>${act}</div>`;
@@ -7669,6 +7701,7 @@ async function renderNotifications(){
   const unread = list.filter(n=>!n.is_read).length;
   $("navUnreadDot").classList.toggle("show", unread>0);
   $("bellUnreadDot").classList.toggle("show", unread>0);
+  $("markAllReadBtn").classList.toggle("hidden", unread===0);
   if(!list.length){
     listEl.innerHTML = emptyStateHtml({ icon: uiIcon("flame",26), title: "הכול שקט כאן",
       sub: "התראות חדשות יופיעו כאן." });
@@ -7689,6 +7722,7 @@ async function renderNotifications(){
         const stillUnread = listEl.querySelectorAll(".notif-row.unread").length;
         $("navUnreadDot").classList.toggle("show", stillUnread>0);
         $("bellUnreadDot").classList.toggle("show", stillUnread>0);
+        $("markAllReadBtn").classList.toggle("hidden", stillUnread===0);
       }
       closeSheet("settingsSheet","settingsScrim");
       if(n) goToNotificationContext(n);
@@ -8178,11 +8212,11 @@ function timeAgo(iso){
   const diff = Date.now()-new Date(iso).getTime();
   const mins = Math.floor(diff/60000);
   if(mins<1) return "עכשיו";
-  if(mins<60) return "לפני "+mins+" דק'";
+  if(mins<60) return mins===1 ? "לפני דקה" : "לפני "+mins+" דק'";
   const hrs = Math.floor(mins/60);
-  if(hrs<24) return "לפני "+hrs+" שעות";
+  if(hrs<24) return hrs===1 ? "לפני שעה" : hrs===2 ? "לפני שעתיים" : "לפני "+hrs+" שעות";
   const days = Math.floor(hrs/24);
-  return days===1?"אתמול":"לפני "+days+" ימים";
+  return days===1 ? "אתמול" : days===2 ? "לפני יומיים" : "לפני "+days+" ימים";
 }
 // App Essentials Phase 0F, Round 1 - מונע XSS מאוחסן: כל טקסט-חופשי שמשתמש הזין (שם/הערה/וכו')
 // חייב לעבור דרך זה לפני הזרקה ל-innerHTML, כי הוא עלול להיות מוצג למשתמשים אחרים.
