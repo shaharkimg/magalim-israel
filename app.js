@@ -1431,6 +1431,14 @@ const PLACE_REPORT_REASONS = [
   { id:"photo", label:"התמונה אינה נכונה" },
   { id:"other", label:"מידע אחר" },
 ];
+// דיווח על תמונה של משתמש אחר: נשמר ב-place_corrections, ולכן מופיע בלוח הניהול ליד דיווחי הטעות
+const PHOTO_REPORT_REASONS = [
+  { id:"photo_offensive", label:"תמונה פוגעת או לא הולמת" },
+  { id:"photo_privacy", label:"מופיעים בה אנשים בלי הסכמה" },
+  { id:"photo_rights", label:"הפרת זכויות יוצרים" },
+  { id:"photo_wrong", label:"זו לא תמונה של המקום" },
+  { id:"photo_other", label:"אחר" },
+];
 let confirmResolve = null;
 function confirmAction({ title, message, confirmLabel="אישור", cancelLabel="ביטול", destructive=false }){
   return new Promise(resolve=>{
@@ -3041,7 +3049,7 @@ function renderAdminContent(d){
     + (h.feedback_recent && h.feedback_recent.length ? `<div class="adm-sub">פניות אחרונות</div>` : "")
     + msgs(h.feedback_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${r.type==="idea"?"רעיון":r.type==="bug"?"תקלה":escapeHtml(r.type||"פנייה")} · ${when(r.at)}</div><div>${escapeHtml(r.message||"")}</div></div>`)
     + (h.corrections_recent && h.corrections_recent.length ? `<div class="adm-sub">דיווחי טעות אחרונים</div>` : "")
-    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(admReasonLabel(PLACE_REPORT_REASONS, r.reason))} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
+    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(admReasonLabel(PLACE_REPORT_REASONS.concat(PHOTO_REPORT_REASONS), r.reason))} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
     + (h.errors_recent && h.errors_recent.length ? `<div class="adm-sub">שגיאות אחרונות</div>` : "")
     + msgs(h.errors_recent, r=>`<div class="adm-msg is-error"><div class="adm-msg-meta">${when(r.at)}</div><div dir="ltr">${escapeHtml(r.message||"")}</div></div>`);
 }
@@ -5842,7 +5850,7 @@ async function renderPhotoGallery(id){
       (extra > 0 ? `<button type="button" class="photo-gallery-thumb photo-gallery-more" data-idx="${SHOW}" aria-label="עוד ${extra} תמונות"><span class="ltr">+${extra}</span></button>` : "") +
       `</div></div>`;
     box.querySelectorAll(".photo-gallery-thumb").forEach(btn=>{
-      btn.onclick = ()=> openPhotoLightbox(photos.map(p=>p.photo_url), Number(btn.dataset.idx));
+      btn.onclick = ()=> openPhotoLightbox(photos.map(p=>p.photo_url), Number(btn.dataset.idx), id);
     });
   }catch(err){
     box.innerHTML = "";
@@ -5852,9 +5860,9 @@ async function renderPhotoGallery(id){
 // תמונות-הגלריה. galleryPhotos/galleryIndex הם ה-state של הדפדוף הנוכחי; חצי הניווט
 // וההחלקה-באצבע (swipe) עובדים על אותו state, וה-RTL מטופל דרך inset-inline-start/end
 // ב-CSS (לא hardcoded left/right) - כפתור prev תמיד בצד ה"התחלה" (ימין ב-RTL).
-let galleryPhotos = [], galleryIndex = 0;
-function openPhotoLightbox(photos, idx){
-  galleryPhotos = photos; galleryIndex = idx;
+let galleryPhotos = [], galleryIndex = 0, galleryLandmarkId = null;
+function openPhotoLightbox(photos, idx, landmarkId){
+  galleryPhotos = photos; galleryIndex = idx; galleryLandmarkId = landmarkId;
   updateLightboxImage();
   $("photoLightbox").classList.remove("hidden");
   requestAnimationFrame(()=> $("photoLightbox").classList.add("show"));
@@ -5876,6 +5884,19 @@ function closePhotoLightbox(){
   setTimeout(()=> $("photoLightbox").classList.add("hidden"), 200);
 }
 $("photoLightboxClose").onclick = closePhotoLightbox;
+$("photoLightboxReport").onclick = ()=>{
+  // הנתיב באחסון (uid/יעד-זמן.jpg) בתחילת ההודעה: לפיו מוצאים את התמונה המדויקת
+  const file = String(galleryPhotos[galleryIndex]||"").split("/").slice(-2).join("/").slice(0, 120);
+  const landmarkId = galleryLandmarkId;
+  closePhotoLightbox();
+  openReportSheet("דיווח על תמונה", PHOTO_REPORT_REASONS, async (reason, message)=>{
+    const { error } = await supabase.from("place_corrections").insert({
+      landmark_id: landmarkId, user_id: session ? session.user.id : null, reason,
+      message: (file + (message ? " | "+message : "")).slice(0, 1000),
+    });
+    if(error) throw error;
+  });
+};
 $("photoLightboxPrev").onclick = e=>{ e.stopPropagation(); lightboxGo(-1); };
 $("photoLightboxNext").onclick = e=>{ e.stopPropagation(); lightboxGo(1); };
 $("photoLightbox").onclick = e=>{ if(e.target.id==="photoLightbox") closePhotoLightbox(); };

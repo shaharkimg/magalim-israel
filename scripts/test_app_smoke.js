@@ -549,6 +549,29 @@ function baseFake(landmarks, extra) {
       check(`no uncaught page errors (${mode})`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
+    // ---------------------------------------------------------------- reporting another traveller's photo
+    console.log('\nreport a photo');
+    for (const who of ['member', 'guest']) {
+      const fake = baseFake(landmarks);
+      if (who === 'guest') fake.session = null;
+      const pic = n => ({ photo_url: `${base}/storage/v1/object/public/checkin-photos/u${n}/lm777-${n}.jpg`, visited_at: '2026-10-01T00:00:00Z' });
+      fake.rpc.get_landmark_photo_gallery = [pic(1), pic(2)];
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+      await page.goto(base + '/#/destination/lm777', { waitUntil: 'domcontentloaded' });
+      if (who === 'guest') await page.locator('#welcomeGuestBtn').click({ timeout: 20000 });
+      await page.locator('#photoGalleryBox .photo-gallery-thumb').nth(1).click({ timeout: 20000 });
+      await page.waitForTimeout(400);
+      await page.locator('#photoLightboxReport').click();
+      await page.waitForTimeout(700);
+      await page.locator('#reportReasonChips .chip[data-reason="photo_privacy"]').click();
+      await page.fill('#reportMessageText', 'אני בתמונה');
+      await page.locator('#reportSubmitBtn').click();
+      await page.waitForTimeout(500);
+      const sent = await page.evaluate(() => window.__FAKE.calls.filter(c => c.table === 'place_corrections' && c.op === 'insert').map(c => c.payload));
+      check(`the report names the exact photo (${who})`, sent.length === 1 && sent[0].landmark_id === 'lm777' && sent[0].reason === 'photo_privacy' && sent[0].message === 'u2/lm777-2.jpg | אני בתמונה' && (sent[0].user_id === null) === (who === 'guest'), JSON.stringify(sent));
+      check(`no uncaught page errors (${who})`, errors.filter(e => !/404/.test(e)).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
     // ---------------------------------------------------------------- picking a search result shows it on the map
     console.log('\nsearch result opens on the map');
     for (const from of ['home', 'map']) {
