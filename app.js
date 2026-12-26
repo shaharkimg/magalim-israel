@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226f1";
+const APP_VERSION = "20261226g1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -362,6 +362,7 @@ let fogLayers = {};
 // כמה המיקום מדויק במקום להעמיד פנים שהוא נקודתי. ב-pane ייעודי מעל הסיכות והערפל,
 // אחרת היא נקברת מתחתיהם בדיוק כמו שקרה לכפתורי-המפה.
 function renderUserLocation(){
+  syncDetailPrimary();
   if(!leafletMap) return;
   [userLocMarker, userLocHalo].forEach(layer=>{ if(layer) leafletMap.removeLayer(layer); });
   userLocMarker = userLocHalo = null;
@@ -4542,6 +4543,9 @@ function openPreview(id){
   const conquerBtn = $("destPreviewConquer");
   conquerBtn.innerHTML = previewVisited ? "✓ נכבש" : uiIcon("trophy",16)+" כבשתי";
   conquerBtn.classList.toggle("is-done", previewVisited);
+  const conquerNear = !previewVisited && isNearForCheckin(l);
+  conquerBtn.classList.toggle("btn-accent", conquerNear);
+  conquerBtn.classList.toggle("btn-secondary", !conquerNear);
   conquerBtn.setAttribute("aria-label", previewVisited ? "כבשת את "+l.name+" — לעמוד היעד" : "כבשתי את "+l.name+" — צ'ק-אין");
   const distText = userLoc ? Math.round(haversine(userLoc.lat,userLoc.lon,l.lat,l.lon))+' ק"מ ממך · ' : "";
   const previewTier = tierForDb(l.difficulty);
@@ -5533,6 +5537,30 @@ async function toggleWishlist(id){
   }
   return justAdded;
 }
+// "כבשתי" בולט רק כשיש סיכוי ממשי להצליח: הצ'ק-אין דורש 1.5 ק"מ, ואנחנו מוסיפים מרווח קטן
+// לאי-דיוק. מיקום לפי הרשת גס מדי (15 ק"מ) ולכן לא נחשב. בטיול פעיל ליעד - תמיד בולט.
+const CHECKIN_NEAR_KM = 2;
+function isNearForCheckin(l){
+  if(activeTrip && activeTrip.landmarkId===l.id) return true;
+  return !!(userLoc && !userLoc.approx && haversine(userLoc.lat,userLoc.lon,l.lat,l.lon)<=CHECKIN_NEAR_KM);
+}
+// כפתור ראשי אחד בדף: קרוב - "כבשתי", רחוק או בלי מיקום - "יוצאים לדרך". שניהם תמיד זמינים.
+// נקרא גם בעדכון מיקום, כדי שמי שמגיע ליעד כשהדף פתוח יראה את הכפתור מתחלף.
+function syncDetailPrimary(){
+  const check = $("checkinBtn"), trip = $("startTripBtn");
+  const l = check && lmById[check.dataset.landmark];
+  if(!l || !trip) return;
+  const near = isNearForCheckin(l);
+  check.classList.toggle("btn-accent", near);
+  check.classList.toggle("btn-secondary", !near);
+  trip.classList.toggle("btn-accent", !near);
+  trip.classList.toggle("btn-secondary", near);
+  // הראשי יושב בשורה הדביקה שתמיד על המסך; המשני בראש שורת הפעולות. מזיזים רק כשמשהו השתנה.
+  const cta = document.querySelector("#detailBody .detail-cta"), actions = document.querySelector("#detailBody .lm-actions");
+  const main = near ? check : trip, second = near ? trip : check;
+  main.classList.add("btn-block"); second.classList.remove("btn-block");
+  if(main.parentElement!==cta){ cta.append(main); actions.prepend(second); }
+}
 function openDetail(id){
   closePreview();
   const l = lmById[id];
@@ -5577,7 +5605,7 @@ function openDetail(id){
     ${visitedEntry ? `<div class="checkin-status ok"><span class="ic">✓</span> כבשת את היעד הזה ב-${new Date(visitedEntry.visited_at).toLocaleDateString('he-IL')}${visitedEntry.pending?' · ממתין לסנכרון':''}</div>` : ""}
     <!-- RTL: הראשון בתור הוא הימני ביותר, שם האגודל נוחת ראשון - לכן "כבשתי" ראשון ו-Waze אחרון -->
     <div class="lm-actions">
-      <button class="btn ${visitedEntry?"btn-secondary":"btn-accent"}" id="checkinBtn" ${visitedEntry?"disabled":""}>${visitedEntry?"✓ כבשתי":uiIcon("trophy",16)+" כבשתי"}</button>
+      <button class="btn btn-secondary" id="checkinBtn" data-landmark="${escapeHtml(id)}" ${visitedEntry?"disabled":""}>${visitedEntry?"✓ כבשתי":uiIcon("trophy",16)+" כבשתי"}</button>
       <button class="btn btn-outline${wished?" is-wished":""}" id="wishBtn">${uiIcon("heart",16)}${wished?"ברשימת המשאלות":"רוצה להגיע"}</button>
       <button class="icon-btn waze-btn" id="detailWazeBtn"></button>
     </div>
@@ -5593,6 +5621,7 @@ function openDetail(id){
   wireWazeButton($("detailWazeBtn"), l);
   const startTripBtn = $("startTripBtn");
   if(startTripBtn) startTripBtn.onclick = ()=> startTrip(l.id);
+  syncDetailPrimary();
   // ליעד שכבר נכבש אין "יוצאים לדרך" - שם ה-CTA הדביק הוא ניווט. אותה פעולה בדיוק כמו
   // כפתור-האייקון למעלה, אבל בלי wireWazeButton שדורס את התווית באייקון בלבד.
   const detailNavBtn = $("detailNavBtn");
