@@ -512,6 +512,36 @@
       "source": "/places/xlsx-212/",
       "destination": "/places/ashkelon-national-park/",
       "permanent": true
+    },
+    {
+      "source": "/places/lm-9586af82",
+      "destination": "/places/muhraka/",
+      "permanent": true
+    },
+    {
+      "source": "/places/lm-9586af82/",
+      "destination": "/places/muhraka/",
+      "permanent": true
+    },
+    {
+      "source": "/places/lm-8f651fc3",
+      "destination": "/places/hod-hasharon-eco-park/",
+      "permanent": true
+    },
+    {
+      "source": "/places/lm-8f651fc3/",
+      "destination": "/places/hod-hasharon-eco-park/",
+      "permanent": true
+    },
+    {
+      "source": "/places/lm-35d07a86",
+      "destination": "/places/yeruham-navon-park/",
+      "permanent": true
+    },
+    {
+      "source": "/places/lm-35d07a86/",
+      "destination": "/places/yeruham-navon-park/",
+      "permanent": true
     }
   ]
 }
