@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226i1";
+const APP_VERSION = "20261226j1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -2001,6 +2001,13 @@ window.addEventListener("popstate", ()=>{
     authGateMessage = null; authGateTitle = null;
     return;
   }
+  // "אחורה" של הדפדפן/הטלפון מעריכת פרופיל עם שינויים: נשארים במסך ושואלים, כמו ב-✕
+  if(!$("editProfileScreen").classList.contains("hidden") && location.hash!=="#/settings/profile" && editProfileDirty()){
+    history.pushState({magalim:true}, "", "#/settings/profile");
+    if($("confirmSheet").classList.contains("open")) $("confirmCancelBtn").click();
+    else leaveEditProfile();
+    return;
+  }
   applyRoute();
 });
 
@@ -2211,6 +2218,8 @@ function applyRoute(){
   const destMatch = hash.match(/^#\/destination\/(.+)$/);
   if(destMatch){
     const id = decodeURIComponent(destMatch[1]);
+    // יעד שנפתח מתוך מסך מלא (למשל מרשימה בלוח הניהול) היה נפתח מאחוריו
+    ["adminScreen","editProfileScreen",...SIMPLE_OVERLAY_IDS].forEach(x=> $(x).classList.add("hidden"));
     switchView("map");
     if(lmById[id]) openDetail(id); else closeSheet("detailSheet","detailScrim");
     return;
@@ -2737,11 +2746,15 @@ async function openAdminImpl(){
     return;
   }
   $("adminScreen").classList.remove("hidden");
+  // חזרה מיעד שנפתח מהרשימות: אותו מקום בדיוק, בלי לטעון הכול מחדש
+  const back = admState.returnTo; admState.returnTo = null;
+  if(back && Date.now()-back.at < 10*60*1000){ $("adminScreen").scrollTop = back.top; return; }
   await renderAdminDashboard();
 }
 function closeAdmin(){
   $("adminScreen").classList.add("hidden");
-  navigate("#/map");
+  while(navStack.length && navStack[navStack.length-1]==="#/admin") navStack.pop();   // נשאר כשחזרו לכאן ב"אחורה" של הדפדפן
+  goBack();
 }
 /* ============ לוח ניהול: שימוש, משתמשים, תוכן ומערכת ============ */
 // הכול נקרא מ-get_admin_insights / get_admin_users_activity (migrations_admin_insights.sql) -
@@ -2761,7 +2774,8 @@ const EVENT_LABELS = {
   checkin_completed:"צ׳ק-אינים", checkin_failed:"צ׳ק-אינים שנכשלו", badge_unlocked:"תגים שנפתחו",
   install_prompt_accepted:"התקנות לאפליקציה", signup_completed:"הרשמות", collection_progressed:"התקדמות באוסף",
   trip_post_created:"הצעות לשותפי טיול", water_report_submitted:"דיווחי מצב מים", rain_banner_map:"באנר גשם → מפה",
-  rain_banner_place:"באנר גשם → יעד",
+  rain_banner_place:"באנר גשם → יעד", seasonal_places_opened:"פתיחות של מקומות העונה", trip_join_requested:"בקשות הצטרפות לטיול",
+  mystery_guess_opened:"פתיחות של החידה השבועית", mystery_guess:"ניחושים בחידה", mystery_area_opened:"פתיחות של אזור החידה במפה",
 };
 const ADM_PLATFORM_LABELS = { android:"אנדרואיד", ios:"אייפון / אייפד", desktop:"מחשב" };
 const ADM_WEEKDAYS = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
@@ -2838,10 +2852,11 @@ async function renderAdminDashboard(){
   ["admPulse","admDaily","admRetention","admActivation","admFunnel","admWhen","admDevices","admFeatures"].forEach(id=> $(id).innerHTML = "");
   $("admPulse").innerHTML = `<div class="adm-tiles">${Array.from({length:8}).map(()=>'<div class="adm-tile"><div class="skel skel-line" style="width:60%;height:26px"></div><div class="skel skel-line" style="width:80%;margin-top:8px"></div></div>').join("")}</div>`;
   $("adminUsersList").innerHTML = skeletonRows(4);
-  const [ins, vis, users] = await Promise.all([
+  const [ins, vis, users, reports] = await Promise.all([
     supabase.rpc("get_admin_insights"),
     supabase.rpc("get_visitor_stats"),
     supabase.rpc("get_admin_users_activity", { p_limit: 1000 }),
+    supabase.from("user_reports").select("id,reporter_id,reported_user_id,reason,message,created_at").order("created_at",{ ascending:false }).limit(20),
   ]);
   renderAdminVisitorStats(vis.error ? null : vis.data);
   if(ins.error || !ins.data){
@@ -2869,7 +2884,19 @@ async function renderAdminDashboard(){
     admState.usersFull = true;
   }
   renderAdminUsers();
+  renderAdminUserReports(reports.error ? null : reports.data);
   $("admUpdatedAt").textContent = "עודכן " + new Date().toLocaleTimeString("he-IL", { hour:"2-digit", minute:"2-digit" }) + " · לא כולל פעילות של מנהלים";
+}
+const admReasonLabel = (list, id)=> (list.find(r=> r.id===id) || {}).label || id || "";
+function renderAdminUserReports(rows){
+  const el = $("admUserReports");
+  if(!rows){ el.innerHTML = '<div class="adm-sub">דיווחים על משתמשים</div><p class="adm-foot">הדיווחים לא נטענו. נסו "רענון".</p>'; return; }
+  if(!rows.length){ el.innerHTML = ""; return; }
+  const who = id=>{ const u = admState.users.find(x=> x.id===id); return escapeHtml((u && (u.name || u.email)) || "משתמש/ת"); };
+  el.innerHTML = `<div class="adm-sub">דיווחים אחרונים על משתמשים</div><div class="adm-msgs">${rows.map(r=>`<div class="adm-msg">
+      <div class="adm-msg-meta">${timeAgo(r.created_at)} · דיווח מאת ${who(r.reporter_id)}</div>
+      <div><b>${who(r.reported_user_id)}</b> · ${escapeHtml(admReasonLabel(USER_REPORT_REASONS, r.reason))}</div>
+      ${r.message ? `<div>${escapeHtml(r.message)}</div>` : ""}</div>`).join("")}</div>`;
 }
 function renderAdminVisitorStats(vstats){
   const el = $("adminVisitorStats");
@@ -2979,6 +3006,11 @@ function renderAdminContent(d){
       ${admTile(admPct(c.with_stock_photo, c.landmarks)+"%", "עם צילום", admNum(c.with_stock_photo)+" יעדים")}
       ${admTile(admNum(c.with_user_photo), "עם תמונת מטיילים", "")}
     </div>`;
+  $("admContent").querySelectorAll("a.adm-rank-name").forEach(link=> link.onclick = e=>{
+    e.preventDefault();
+    admState.returnTo = { top: $("adminScreen").scrollTop, at: Date.now() };
+    navigate(link.getAttribute("href"));
+  });
   const tot = [
     ["צ׳ק-אינים", t.checkins, admNum(t.checkins_30d)+" ב-30 יום"], ["עם תמונה", t.checkins_with_photo], ["עם ביקורת", t.checkins_with_review],
     ["יעדים שמורים", t.saves], ["נקודות שחולקו", t.points], ["תגים שנפתחו", t.badges],
@@ -3002,7 +3034,7 @@ function renderAdminContent(d){
     + (h.feedback_recent && h.feedback_recent.length ? `<div class="adm-sub">פניות אחרונות</div>` : "")
     + msgs(h.feedback_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${r.type==="idea"?"רעיון":r.type==="bug"?"תקלה":escapeHtml(r.type||"פנייה")} · ${when(r.at)}</div><div>${escapeHtml(r.message||"")}</div></div>`)
     + (h.corrections_recent && h.corrections_recent.length ? `<div class="adm-sub">דיווחי טעות אחרונים</div>` : "")
-    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(r.reason||"")} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
+    + msgs(h.corrections_recent, r=>`<div class="adm-msg"><div class="adm-msg-meta">${escapeHtml(r.name||"")} · ${escapeHtml(admReasonLabel(PLACE_REPORT_REASONS, r.reason))} · ${when(r.at)}</div>${r.message?`<div>${escapeHtml(r.message)}</div>`:""}</div>`)
     + (h.errors_recent && h.errors_recent.length ? `<div class="adm-sub">שגיאות אחרונות</div>` : "")
     + msgs(h.errors_recent, r=>`<div class="adm-msg is-error"><div class="adm-msg-meta">${when(r.at)}</div><div dir="ltr">${escapeHtml(r.message||"")}</div></div>`);
 }
@@ -3061,7 +3093,7 @@ function renderAdminUsers(){
     const name = escapeHtml((u.name || "מטייל/ת").trim());
     const st = admUserStatus(u);
     const badges = (u.is_admin ? `<span class="admin-badge">מנהל</span>` : "")
-      + (u.account_status && u.account_status!=="active" ? `<span class="admin-badge suspended">${escapeHtml(u.account_status)}</span>` : "");
+      + (u.account_status && u.account_status!=="active" ? `<span class="admin-badge suspended">${u.account_status==="suspended" ? "מושעה" : escapeHtml(u.account_status)}</span>` : "");
     const full = admState.usersFull;
     const stats = full ? `<div class="adm-user-stats">
         <span><b>${admNum(u.sessions_30d)}</b> כניסות</span><span><b>${admNum(u.active_days_30d)}</b> ימים פעילים</span>
@@ -3117,6 +3149,7 @@ function switchAdminTab(tab){
     const on = b.dataset.admTab===tab;
     b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
     $("admPanel"+b.dataset.admTab).classList.toggle("hidden", !on);
+    if(on) b.scrollIntoView({ block:"nearest", inline:"nearest" });
   });
 }
 function initAdminDashboardUI(){
@@ -3127,8 +3160,17 @@ function initAdminDashboardUI(){
   $("admUserSearch").oninput = e=>{ admState.query = e.target.value; renderAdminUsers(); };
 }
 async function loadAdminSettingsForm(){
-  const { data: settings } = await supabase.from("app_settings").select("*").eq("id",1).maybeSingle();
+  // בלי הערכים הקיימים אסור לשמור: מתג כבוי שלא נטען היה סוגר את ההרשמה לאתר
+  const fields = ["admRegEnabled","admInviteOnly","admMaxUsers","admDefaultInvites","admSaveBtn"];
+  const lock = on=> fields.forEach(id=>{ $(id).disabled = on; });
+  lock(true);
+  $("admSettingsError").innerHTML = "";
+  let settings = null;
+  try{ settings = (await supabase.from("app_settings").select("*").eq("id",1).maybeSingle()).data; }catch(e){ console.error(e); }
+  $("admSettingsFields").classList.toggle("hidden", !settings);
+  if(!settings) $("admSettingsError").innerHTML = errorStateHtml("ההגדרות לא נטענו, ולכן אי אפשר לשנות אותן כרגע.", loadAdminSettingsForm);
   if(settings){
+    lock(false);
     $("admRegEnabled").checked = !!settings.registration_enabled;
     $("admInviteOnly").checked = !!settings.invite_only;
     $("admMaxUsers").value = settings.max_users ?? "";
@@ -3484,6 +3526,39 @@ function recommendationCandidates(){
 // מחזירה earned/applicable בנפרד: אחוז-ההתאמה הוא "כמה מהקריטריונים הרלוונטיים למשתמש
 // הזה המקום באמת עונה עליהם", ולא ציון גולמי חלקי מקסימום תיאורטי שאף מקום לא מגיע אליו
 // (בגרסה הראשונה זה נתן 60% כמעט תמיד - כלומר מספר חסר-משמעות).
+// "סגנון הטיולים שלי" מעריכת הפרופיל. שני סוגים: טעם (מעלה ציון) ודרישות (נגישות, כלבים, חינם,
+// מרחק) שיעד שלא עומד בהן יורד מתחת לכל יעד שכן - אבל לא נעלם, כדי שלא תישאר המלצה ריקה.
+const isGentlePlace = l=> l.familyFriendly && l.difficulty==="easy";
+const PREF_INTERESTS = {
+  nature:{ reason:"טבע, כמו שביקשתם", match:l=> ["nature","parks","reserves"].includes(l.category) },
+  water:{ reason:"יש שם מים, כמו שביקשתם", match:l=> l.category==="water" || l.hasWater },
+  viewpoints:{ reason:"תצפית, כמו שביקשתם", match:l=> l.category==="viewpoints" },
+  hiking:{ reason:"מסלול הליכה, כמו שביקשתם", match:l=> l.category==="mountains" || Number(l.distanceKm)>=2 },
+  picnic:{ reason:"מתאים לפיקניק, כמו שביקשתם", match:l=> l.category==="parks" || /פיקניק/.test(l.desc||"") },
+  heritage:{ reason:"אתר מורשת, כמו שביקשתם", match:l=> ["heritage","archaeology","religious"].includes(l.category) },
+  beaches:{ reason:"חוף, כמו שביקשתם", match:l=> /(^|\s)חוף\s/.test(l.name||"") },
+  family_attractions:{ reason:"מתאים למשפחה, כמו שביקשתם", match:l=> l.familyFriendly },
+};
+const PREF_DRIVE_MINUTES = { near:20, "30":30, "60":60, "90":90 };
+const PREF_UNMET_PENALTY = 200;   // גדול מכל ציון אפשרי
+function travelPrefs(){
+  const p = (myProfile && myProfile.travel_preferences) || {};
+  const arr = v=> Array.isArray(v) ? v : [];
+  const prefs = {
+    company: arr(p.company), interests: arr(p.interests).filter(id=> PREF_INTERESTS[id]), amenities: arr(p.amenities),
+    difficulty: p.difficulty || null, duration: DURATION_BUCKETS[p.duration] ? p.duration : null,
+    maxMinutes: PREF_DRIVE_MINUTES[p.distance] || null,
+  };
+  prefs.any = !!(prefs.interests.length || prefs.amenities.length || prefs.difficulty || prefs.duration
+    || prefs.maxMinutes || prefs.company.includes("family"));
+  return prefs;
+}
+function unmetNeeds(l, prefs){
+  const need = id=> prefs.amenities.includes(id);
+  return (need("accessible") && !l.accessible ? 1 : 0) + (need("dogs") && !l.dogFriendly ? 1 : 0)
+    + (need("free") && l.priceType!=="free" ? 1 : 0)
+    + (prefs.maxMinutes && userLoc && estimateDriveMinutes(haversine(userLoc.lat,userLoc.lon,l.lat,l.lon)) > prefs.maxMinutes ? 1 : 0);
+}
 function scoreLandmarkFor(l, profile, seedSalt){
   let earned = 0, applicable = 0, signals = 0;
   const reasons = [];
@@ -3491,6 +3566,16 @@ function scoreLandmarkFor(l, profile, seedSalt){
     applicable += weight;
     if(matched){ earned += weight; signals++; if(reason) reasons.push(reason); }
   };
+  // מה שנבחר במפורש בפרופיל קודם, כי הסיבה הראשונה היא זו שמוצגת בכרטיס
+  const prefs = profile.prefs;
+  if(prefs.interests.length){
+    const hit = prefs.interests.find(id=> PREF_INTERESTS[id].match(l));
+    add(26, !!hit, hit && PREF_INTERESTS[hit].reason);
+  }
+  if(prefs.company.includes("family")) add(14, l.familyFriendly, "מתאים לטיול עם ילדים");
+  if(prefs.duration) add(14, DURATION_BUCKETS[prefs.duration](l.durationHours!=null ? l.durationHours : estimateHours(l)), "באורך שביקשתם");
+  if(prefs.amenities.includes("water")) add(12, l.category==="water"||l.hasWater, "יש שם מים, כמו שביקשתם");
+  if(prefs.amenities.includes("stroller")) add(12, isGentlePlace(l), "מסלול קל שמתאים למשפחות");
   if(userLoc){
     const km = haversine(userLoc.lat,userLoc.lon,l.lat,l.lon);
     const near = km < 40;
@@ -3498,25 +3583,28 @@ function scoreLandmarkFor(l, profile, seedSalt){
     earned += Math.max(0, 30-km);
     if(near){ signals++; reasons.push(km<1 ? "ממש לידך" : "כ-"+estimateDriveMinutes(km)+" דק' נסיעה ממך"); }
   }
-  if(profile.preferredDiff) add(18, l.difficulty===profile.preferredDiff, "ברמת הקושי שאתם הכי אוהבים");
+  if(profile.preferredDiff) add(18, l.difficulty===profile.preferredDiff, prefs.difficulty ? "ברמת הקושי שביקשתם" : "ברמת הקושי שאתם הכי אוהבים");
   else add(10, l.difficulty==="easy", "מסלול קל");
   if(profile.waterShare>0.4) add(14, l.category==="water"||l.hasWater, "יש שם מים, בדיוק כמו שאתם אוהבים");
-  else if(!profile.hasHistory) add(8, l.category==="water"||l.hasWater, "יש מים");
+  else if(!profile.hasHistory && !prefs.any) add(8, l.category==="water"||l.hasWater, "יש מים");
   if(profile.familyShare>0.5) add(12, l.familyFriendly, "מתאים למשפחה");
-  else if(!profile.hasHistory) add(7, l.familyFriendly, "מתאים למשפחות");
+  else if(!profile.hasHistory && !prefs.any) add(7, l.familyFriendly, "מתאים למשפחות");
   if(profile.hasHistory) add(10, regionDiscoveryPct(l.region)<0.3, "אזור שכמעט לא גיליתם");
   else add(8, !!l.baseVisits && l.baseVisits>3000, "אחד האהובים על המטיילים");
   const tieBreak = stableSeed(l.id + "|" + seedSalt) * 4;   // שובר-שוויון יציב, לא אקראי
-  return { l, score: earned + tieBreak, earned, applicable, reasons, signals };
+  const unmet = unmetNeeds(l, prefs);
+  applicable += unmet*15;
+  return { l, score: earned + tieBreak - unmet*PREF_UNMET_PENALTY, earned, applicable, reasons: [...new Set(reasons)], signals, unmet };
 }
 function travelProfile(){
   const visitedLandmarks = myVisits.map(v=>lmById[v.landmark_id]).filter(Boolean);
-  if(!visitedLandmarks.length) return { hasHistory:false, preferredDiff:null, waterShare:0, familyShare:0 };
+  const prefs = travelPrefs();
+  if(!visitedLandmarks.length) return { hasHistory:false, prefs, preferredDiff:prefs.difficulty, waterShare:0, familyShare:0 };
   const diffCounts = {};
   visitedLandmarks.forEach(l=>{ diffCounts[l.difficulty] = (diffCounts[l.difficulty]||0)+1; });
   return {
-    hasHistory: true,
-    preferredDiff: Object.keys(diffCounts).sort((a,b)=>diffCounts[b]-diffCounts[a])[0] || null,
+    hasHistory: true, prefs,
+    preferredDiff: prefs.difficulty || Object.keys(diffCounts).sort((a,b)=>diffCounts[b]-diffCounts[a])[0] || null,
     waterShare: visitedLandmarks.filter(l=>l.category==="water"||l.hasWater).length/visitedLandmarks.length,
     familyShare: visitedLandmarks.filter(l=>l.familyFriendly).length/visitedLandmarks.length,
   };
@@ -3543,9 +3631,9 @@ function recommendDestination(opts){
   return {
     landmark: best.l,
     reasons: best.reasons.slice(0,4),
-    // "התאמה לסגנון שלכם" מוצגת רק למי שכבר ביקר במקומות (אחרת אין סגנון להתאים אליו) ורק
+    // "התאמה לסגנון שלכם" מוצגת רק למי שכבר ביקר במקומות או בחר סגנון בפרופיל (אחרת אין סגנון להתאים אליו) ורק
     // כשיש מספיק אותות - אחרת null, ולא מספר שנשמע מדויק אבל אינו
-    matchPct: (profile.hasHistory && best.signals >= MIN_SIGNALS_FOR_PCT && pct >= 50) ? Math.min(99, pct) : null,
+    matchPct: ((profile.hasHistory || profile.prefs.any) && best.signals >= MIN_SIGNALS_FOR_PCT && pct >= 50) ? Math.min(99, pct) : null,
   };
 }
 function getRecommendedDestination(){
@@ -3733,7 +3821,7 @@ function moreRecommendations(n, excludeIds){
   const hasPhoto = l=> !!(landmarkPhotos[l.id] || l.stockPhotoUrl);
   const picked = [], regions = {};
   // גיוון: לא יותר משניים מאותו אזור, ויעדים מצולמים קודם
-  scored.sort((a,b)=> (hasPhoto(b.l)?1:0) - (hasPhoto(a.l)?1:0)).forEach(s=>{
+  scored.sort((a,b)=> a.unmet-b.unmet || (hasPhoto(b.l)?1:0) - (hasPhoto(a.l)?1:0)).forEach(s=>{
     if(picked.length>=n) return;
     if((regions[s.l.region]||0) >= 2) return;
     regions[s.l.region] = (regions[s.l.region]||0)+1;
@@ -4076,8 +4164,9 @@ async function renderAdminMysteries(){
   }
   adminMysteries = data.mysteries || [];
   const now = Date.now();
-  box.innerHTML = adminMysteries.length ? adminMysteries.map(m=>{
-    const released = new Date(m.release_at).getTime() <= now;
+  const isOut = m=> new Date(m.release_at).getTime() <= now;
+  const row = m=>{
+    const released = isOut(m);
     const date = new Date(m.release_at).toLocaleDateString("he-IL", { day:"numeric", month:"numeric" });
     return `<div class="adm-mystery-row">
       <div class="adm-mystery-main">
@@ -4089,7 +4178,13 @@ async function renderAdminMysteries(){
         <button type="button" class="btn btn-outline btn-sm" data-myst-edit="${m.id}">עריכה</button>
         <button type="button" class="btn btn-outline btn-sm" data-myst-del="${m.id}">מחיקה</button></div>`}
     </div>`;
-  }).join("") : `<p class="t-caption">עוד אין חידות. כתבו את הראשונה למטה.</p>`;
+  };
+  const upcoming = adminMysteries.filter(m=> !isOut(m)), past = adminMysteries.filter(isOut);
+  box.innerHTML = upcoming.length ? upcoming.map(row).join("") : `<p class="t-caption">אין חידה מתוזמנת. כתבו את הבאה כאן למטה.</p>`;
+  const pastBox = $("admMysteryPast");
+  pastBox.classList.toggle("hidden", !past.length);
+  pastBox.querySelector("summary").textContent = "חידות שכבר פורסמו ("+past.length+")";
+  pastBox.querySelector("div").innerHTML = past.map(row).join("");
   box.querySelectorAll("[data-myst-edit]").forEach(b=> b.onclick = ()=>{
     const m = adminMysteries.find(x=> x.id===b.dataset.mystEdit);
     if(!m) return;
@@ -5117,7 +5212,7 @@ function wireStaticUI(){
   });
   $("editNameBtn").onclick = ()=> navigate("#/settings/profile");
   $("editProfileLinkBtn").onclick = ()=>{ closeSheet("settingsSheet","settingsScrim"); navigate("#/settings/profile"); };
-  $("editProfileCloseBtn").onclick = closeEditProfile;
+  $("editProfileCloseBtn").onclick = leaveEditProfile;
   $("settingsAboutBtn").onclick = ()=>{ closeSheet("settingsSheet","settingsScrim"); navigate("#/about"); };
   $("aboutCloseBtn").onclick = goBack;
   $("aboutTermsBtn").onclick = ()=> navigate("#/terms");
@@ -6725,6 +6820,14 @@ function wishlistContextLines(l){
 }
 /* ============ EDIT PROFILE (App Essentials Phase 0A, Round 1) ============ */
 let editPrefs = {};
+let editProfileBaseline = "";
+function setChipOn(chip, on){ chip.classList.toggle("active", on); chip.setAttribute("aria-pressed", on ? "true" : "false"); }
+function editProfileState(){
+  const p = editPrefs, sorted = v=> (v||[]).slice().sort();
+  return JSON.stringify([$("editNameInput").value.trim(), sorted(p.company), sorted(p.interests), sorted(p.amenities),
+    p.difficulty||null, p.duration||null, p.distance||null]);
+}
+function editProfileDirty(){ return !!editAvatarPhoto || editProfileState()!==editProfileBaseline; }
 let editAvatarPhoto = null;
 function wireMultiChips(containerId, arrGetter){
   document.querySelectorAll("#"+containerId+" .chip").forEach(chip=>{
@@ -6733,7 +6836,7 @@ function wireMultiChips(containerId, arrGetter){
       const arr = arrGetter();
       const idx = arr.indexOf(id);
       if(idx>=0) arr.splice(idx,1); else arr.push(id);
-      chip.classList.toggle("active", arr.includes(id));
+      setChipOn(chip, arr.includes(id));
     };
   });
 }
@@ -6741,7 +6844,7 @@ function wireSingleChip(containerId, key){
   document.querySelectorAll("#"+containerId+" .chip").forEach(chip=>{
     chip.onclick = ()=>{
       editPrefs[key] = editPrefs[key]===chip.dataset.id ? null : chip.dataset.id;
-      document.querySelectorAll("#"+containerId+" .chip").forEach(c=> c.classList.toggle("active", c.dataset.id===editPrefs[key]));
+      document.querySelectorAll("#"+containerId+" .chip").forEach(c=> setChipOn(c, c.dataset.id===editPrefs[key]));
     };
   });
 }
@@ -6757,15 +6860,26 @@ function openEditProfile(){
   else $("editAvatarPreview").innerHTML = `<span id="editAvatarLetter">${escapeHtml((myProfile.name||"א").trim().charAt(0))}</span>`;
   ["prefCompany","prefInterests","prefAmenities"].forEach(id=>{
     const key = id==="prefCompany" ? "company" : id==="prefInterests" ? "interests" : "amenities";
-    document.querySelectorAll("#"+id+" .chip").forEach(c=> c.classList.toggle("active", editPrefs[key].includes(c.dataset.id)));
+    document.querySelectorAll("#"+id+" .chip").forEach(c=> setChipOn(c, editPrefs[key].includes(c.dataset.id)));
   });
   ["prefDifficulty","prefDuration","prefDistance"].forEach(id=>{
     const key = id==="prefDifficulty" ? "difficulty" : id==="prefDuration" ? "duration" : "distance";
-    document.querySelectorAll("#"+id+" .chip").forEach(c=> c.classList.toggle("active", c.dataset.id===editPrefs[key]));
+    document.querySelectorAll("#"+id+" .chip").forEach(c=> setChipOn(c, c.dataset.id===editPrefs[key]));
   });
+  editProfileBaseline = editProfileState();
   $("editProfileScreen").classList.remove("hidden");
+  $("editProfileScreen").scrollTop = 0;
+}
+async function leaveEditProfile(){
+  if(editProfileDirty()){
+    const ok = await confirmAction({ title:"לצאת בלי לשמור?", message:"השינויים שעשיתם בפרופיל עוד לא נשמרו.",
+      confirmLabel:"יציאה בלי שמירה", cancelLabel:"להמשיך לערוך", destructive:true });
+    if(!ok) return;
+  }
+  closeEditProfile();
 }
 function closeEditProfile(){
+  editAvatarPhoto = null;
   $("editProfileScreen").classList.add("hidden");
   navigate("#/profile");
 }
@@ -6800,7 +6914,7 @@ async function saveProfile(){
     renderProfile(); closeEditProfile();
   }catch(err){
     console.error(err);
-    toast("לא הצלחנו לשמור. נסה שוב.");
+    toast("לא הצלחנו לשמור. נסו שוב.");
   }finally{
     btn.disabled = false; btn.textContent = "שמירה";
   }

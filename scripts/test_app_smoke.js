@@ -432,9 +432,9 @@ function baseFake(landmarks, extra) {
       await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
       await page.waitForTimeout(500);
       await page.evaluate(() => { location.hash = '#/admin'; });
-      // הטופס נמצא בלשונית "הגדרות" של לוח הניהול
-      await page.waitForSelector('#adminScreen:not(.hidden) #admTabSettings', { timeout: 20000 });
-      await page.click('#admTabSettings');
+      // הטופס נמצא בלשונית "הוספה" של לוח הניהול
+      await page.waitForSelector('#adminScreen:not(.hidden) #admTabAdd', { timeout: 20000 });
+      await page.click('#admTabAdd');
       await page.waitForSelector('#adminScreen:not(.hidden) #admAddLmForm', { timeout: 20000 });
       await page.click('#admLmSubmit');
       check('cannot submit without a name', !(await page.evaluate(() => window.__addArgs)));
@@ -455,6 +455,67 @@ function baseFake(landmarks, extra) {
       check('new landmark is added to the map without reload', added);
       await page.waitForTimeout(300);
       check('landmark name renders inert in the toast', !(await page.evaluate(() => window.__xss)));
+      check('no uncaught page errors', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- edit profile + admin safety
+    console.log('\nedit profile and admin dashboard safety');
+    {
+      const fake = baseFake(landmarks);
+      fake.tables.profiles[0].is_admin = true;
+      const uid = fake.tables.profiles[0].id;
+      fake.tables.app_settings = [];
+      fake.tables.user_reports = [{ id: 'r1', reporter_id: uid, reported_user_id: 'someone', reason: 'spam', message: '<img src=x onerror=window.__xss=1>', created_at: new Date().toISOString() }];
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+      const top = [landmarks[3], landmarks[5]].map(l => ({ id: l.id, name: l.name, region: l.region, n: 5, users: 2 }));
+      await page.addInitScript(rows => {
+        window.__FAKE.rpc.get_admin_insights = () => ({ content: { top_viewed: rows }, events_30d: { mystery_guess: { n: 1, users: 1 } } });
+      }, top);
+      const ready = () => page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      const hidden = id => page.evaluate(i => document.getElementById(i).classList.contains('hidden'), id);
+      const onTop = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && !!e.closest(s); }, sel);
+      await page.goto(base + '/#/profile', { waitUntil: 'domcontentloaded' });
+      await ready(); await page.waitForTimeout(500);
+      const openEdit = async () => { await page.evaluate(() => document.getElementById('editNameBtn').click()); await page.waitForSelector('#editProfileScreen:not(.hidden)'); };
+      await openEdit();
+      check('save button is reachable without scrolling', await onTop('#saveProfileBtn'));
+      await page.click('#editProfileCloseBtn');
+      check('closing without changes does not ask', await hidden('editProfileScreen'));
+      await openEdit();
+      await page.click('#prefInterests [data-id="viewpoints"]');
+      await page.click('#editProfileCloseBtn');
+      await page.waitForTimeout(500);
+      check('unsaved changes ask first, above the screen', !(await hidden('editProfileScreen')) && await onTop('#confirmCancelBtn'));
+      await page.click('#confirmCancelBtn');
+      await page.waitForTimeout(400);
+      check('staying keeps the choice', await page.evaluate(() => document.querySelector('#prefInterests [data-id="viewpoints"]').getAttribute('aria-pressed') === 'true'));
+      await page.goBack();
+      await page.waitForTimeout(500);
+      check('browser back asks too', !(await hidden('editProfileScreen')) && await onTop('#confirmOkBtn'));
+      await page.click('#confirmOkBtn');
+      await page.waitForTimeout(400);
+      check('leaving closes the screen', await hidden('editProfileScreen'));
+      await page.evaluate(() => document.getElementById('adminLinkBtn').click());
+      await page.waitForFunction(() => document.querySelector('.adm-rank-name') && !/טוען/.test(document.getElementById('admUpdatedAt').textContent), null, { timeout: 20000 });
+      check('settings that failed to load cannot be saved', await page.evaluate(() => document.getElementById('admSaveBtn').disabled && document.getElementById('admSettingsFields').classList.contains('hidden')));
+      const rep = await page.evaluate(() => document.getElementById('admUserReports').textContent);
+      check('user reports are readable', /ספאם/.test(rep) && rep.includes('onerror') && !(await page.evaluate(() => window.__xss)), rep);
+      check('no raw event names', !(await page.evaluate(() => /mystery_guess/.test(document.getElementById('admFeatures').textContent))));
+      await page.click('#admTabContent');
+      await page.click('.adm-rank-name');
+      await page.waitForTimeout(700);
+      check('a place opened from the dashboard is visible', await hidden('adminScreen') && await page.evaluate(() => document.getElementById('detailSheet').classList.contains('open')));
+      await page.evaluate(() => document.getElementById('detailScrim').click());
+      await page.waitForTimeout(500);
+      check('closing it returns to the same tab', !(await hidden('adminScreen')) && !(await hidden('admPanelContent')));
+      await page.click('.adm-rank-name'); await page.waitForTimeout(500);
+      await page.goBack(); await page.waitForTimeout(500);
+      await page.evaluate(() => document.getElementById('adminCloseBtn').click());
+      await page.waitForTimeout(400);
+      check('closing the dashboard goes back to where it was opened', await hidden('adminScreen') && await page.evaluate(() => location.hash === '#/profile'), await page.evaluate(() => location.hash));
+      await page.evaluate(() => { window.__FAKE.tables.app_settings.push({ id: 1, registration_enabled: true, invite_only: false, max_users: null, default_invites_per_user: 3 }); document.getElementById('adminLinkBtn').click(); });
+      await page.waitForFunction(() => !document.getElementById('admSaveBtn').disabled, null, { timeout: 10000 });
+      check('settings load with the real values', await page.evaluate(() => document.getElementById('admRegEnabled').checked));
       check('no uncaught page errors', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
