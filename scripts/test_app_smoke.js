@@ -97,6 +97,12 @@ export function createClient(){
     },
     storage: { from(bucket){ return {
       upload(p){ F().uploads.push(p); return Promise.resolve({ error: null }); },
+      list(folder, o){ const f = F(); if (f.listFails) return Promise.resolve({ data: null, error: { message: 'network' } });
+        const all = ((f.files || {})[bucket] || []).filter(p => p.startsWith(folder + '/'));
+        return Promise.resolve({ data: all.slice(0, (o && o.limit) || 100).map(p => ({ id: p, name: p.slice(folder.length + 1) })), error: null }); },
+      remove(ps){ const f = F(); if (f.removeDenied) return Promise.resolve({ data: [], error: null });
+        f.files[bucket] = f.files[bucket].filter(p => !ps.includes(p)); f.rpcCalls.push({ name: 'storage.remove' });
+        return Promise.resolve({ data: ps.map(name => ({ name })), error: null }); },
       getPublicUrl(p){ return { data: { publicUrl: 'https://abc.supabase.co/storage/v1/object/public/' + bucket + '/' + p } }; },
     }; } },
     channel(){ const c = { on(){ return c; }, subscribe(){ return c; } }; return c; },
@@ -517,6 +523,30 @@ function baseFake(landmarks, extra) {
       await page.waitForFunction(() => !document.getElementById('admSaveBtn').disabled, null, { timeout: 10000 });
       check('settings load with the real values', await page.evaluate(() => document.getElementById('admRegEnabled').checked));
       check('no uncaught page errors', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- deleting the account also deletes the photo files
+    console.log('\naccount deletion removes the photo files');
+    for (const mode of ['ok', 'listFails', 'removeDenied']) {
+      const me = '11111111-1111-1111-1111-111111111111';
+      const fake = { ...baseFake(landmarks), session: { access_token: 't', user: { id: me, email: 'a@example.com', user_metadata: { name: 'A' } } },
+        files: { 'checkin-photos': [...Array.from({ length: 130 }, (_, i) => `${me}/lm${i}.jpg`), 'other-user/lm1.jpg'], avatars: [`${me}/avatar-1.jpg`] }, [mode]: true };
+      fake.tables = { ...fake.tables, profiles: [{ id: me, name: 'A', account_status: 'active', onboarding_completed: true, notification_prefs: {}, travel_preferences: {}, activity_visibility: 'friends' }] };
+      const { ctx, page, errors } = await newPage(browser, base, fake, { storageState: seenOnboarding });
+      await page.goto(base + '/#/profile', { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.getElementById('deleteAccountBtn').click());
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.getElementById('confirmOkBtn').click());
+      await page.waitForTimeout(700);
+      const r = await page.evaluate(() => ({ files: window.__FAKE.files, calls: window.__FAKE.rpcCalls.map(c => c.name).filter(n => n === 'storage.remove' || n === 'delete_my_account') }));
+      if (mode === 'ok') {
+        check('all of my files are gone, more than one page of them', !JSON.stringify(r.files).includes(me), JSON.stringify(r.files).slice(0, 120));
+        check("another user's file is untouched", r.files['checkin-photos'].length === 1);
+        check('the account is deleted once, after the files', r.calls.at(-1) === 'delete_my_account' && r.calls.filter(n => n === 'delete_my_account').length === 1, r.calls.join());
+      } else check(`the account is kept when the files cannot be removed (${mode})`, !r.calls.includes('delete_my_account'), r.calls.join());
+      check(`no uncaught page errors (${mode})`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
     // ---------------------------------------------------------------- picking a search result shows it on the map

@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226k1";
+const APP_VERSION = "20261226l1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. האתר עצמו מוגש מ-www (הכתובת
 // הקצרה מפנה אליו), וזה ה-host שב-twa-manifest.json. scripts/check_twa.js מוודא ששניהם אותו דומיין.
@@ -5328,14 +5328,31 @@ function wireStaticUI(){
   initAdminAddLandmarkForm();
   initMysteryUI();
   $("adminLinkBtn").onclick = ()=> navigate("#/admin");
+  // קובצי התמונות יושבים ב-Storage, מחוץ למסד, ולכן מחיקת המשתמש לא נוגעת בהם. מוחקים אותם
+  // לפני החשבון: אחרי שהוא נמחק כבר אין הרשאה לתיקייה, והקבצים נשארים נגישים בקישור ישיר.
+  const deleteMyPhotoFiles = async ()=>{
+    for(const bucket of ["checkin-photos","avatars"]){
+      const store = supabase.storage.from(bucket);
+      for(;;){
+        const { data: files, error } = await store.list(session.user.id, { limit:100 });
+        if(error) throw error;
+        if(!files || !files.length) break;
+        const { data: removed, error: rmErr } = await store.remove(files.map(f=> `${session.user.id}/${f.name}`));
+        if(rmErr) throw rmErr;
+        // חסימת הרשאה מחזירה רשימה ריקה בלי שגיאה - בלי הבדיקה הלולאה לא תיגמר
+        if(!removed || !removed.length) throw new Error("photo files were not removed");
+      }
+    }
+  };
   $("deleteAccountBtn").onclick = async ()=>{
     const ok = await confirmAction({
       title: "למחוק את החשבון?",
-      message: 'הפעולה תמחק לצמיתות את החשבון ואת כל המידע האישי המשויך אליו — פרופיל, ביקורים, רשימת משאלות, חברים וקבוצות שיצרתם. אי אפשר לבטל את זה.',
+      message: 'הפעולה תמחק לצמיתות את החשבון ואת כל המידע האישי המשויך אליו — פרופיל, ביקורים, תמונות, רשימת משאלות, חברים וקבוצות שיצרתם. אי אפשר לבטל את זה.',
       confirmLabel: "מחק את החשבון", destructive: true,
     });
     if(!ok) return;
     try{
+      await deleteMyPhotoFiles();
       const { error } = await supabase.rpc("delete_my_account");
       if(error) throw error;
       closeSheet("settingsSheet","settingsScrim");
