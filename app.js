@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261226j1";
+const APP_VERSION = "20261226j2";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -707,6 +707,13 @@ document.addEventListener("error", (e)=>{
   if(!img || img.tagName !== "IMG" || !img.dataset || !img.dataset.pfLm) return;
   const l = lmById[img.dataset.pfLm];
   if(!l) return;
+  // A failed hero image must not leave a visible credit for a photo that is not displayed.
+  const hero = img.closest(".lm-hero");
+  if(hero){
+    hero.classList.remove("has-photo");
+    const credit = hero.querySelector(".lm-photo-credit");
+    if(credit) credit.remove();
+  }
   const tmp = document.createElement("div");
   tmp.innerHTML = photoFallbackHtml(l, Number(img.dataset.pfSize)||30);
   img.replaceWith(tmp.firstChild);
