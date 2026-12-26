@@ -271,12 +271,18 @@ function baseFake(landmarks, extra) {
       const celebration = await page.evaluate(() => document.body.innerText);
       check('celebration shows the server-decided points and bonuses', /עוד מקום נכבש/.test(celebration) && /40/.test(celebration) && /יעד ראשון/.test(celebration), celebration.match(/עוד מקום נכבש|סה"כ[^\n]*/g) + '');
 
+      await page.waitForTimeout(2500);
+      check('celebration waits for the user instead of vanishing', await page.evaluate(() => /עוד מקום נכבש/.test(document.getElementById('celebrateCard').innerText) && document.getElementById('celebrateOverlay').classList.contains('show')));
+      await page.evaluate(() => document.querySelector('[data-celebrate-next]').click());
+      check('its button moves on to the next card', await page.evaluate(() => !/עוד מקום נכבש/.test(document.getElementById('celebrateCard').innerText)));
+
       // server rejection -> friendly message, sheet stays usable
       await page.evaluate(() => { window.__checkinResponse = { ok: false, error: 'too_far' }; document.querySelectorAll('.celebrate-overlay').forEach(e => e.remove()); });
       await page.evaluate(() => { window.__t.myVisits.length = 0; window.__t.startCheckin(window.__t.lmById['lm11']); });
       await page.waitForSelector('#photoStep:not(.hidden)', { timeout: 10000 }).catch(() => {});
       const rejected = await page.evaluate(() => document.getElementById('gpsStatus') && document.getElementById('gpsStatus').className);
       check('a landmark far from the GPS fix cannot be confirmed', /bad/.test(rejected || ''), rejected);
+      check('too far away also offers navigation to the place', await page.$('#gpsNavBtn') !== null);
       check('failed verification offers a retry button', await page.$('#gpsRetryBtn') !== null);
       check('no uncaught page errors during check-in', errors.length === 0, errors.join(' | '));
       await ctx.close();
