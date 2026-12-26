@@ -37,7 +37,7 @@ if (!Object.values(vendor).every(fs.existsSync)) { console.log('SKIPPED — leaf
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const appSrc = fs.readFileSync(process.env.SMOKE_APP_SRC || path.join(ROOT, 'app.js'), 'utf8');   // SMOKE_APP_SRC: compare against another build
 // expose a few internals to the test (app.js is a module, so nothing is global)
-const HOOKS = `\n;window.__t = { renderMap, openDetail, startCheckin, avatarInner, feedCardHtml, photoImgHtml, get lmById(){ return lmById; }, get LANDMARKS(){ return LANDMARKS; }, get myVisits(){ return myVisits; }, get clusterGroup(){ return clusterGroup; }, get markerCache(){ return typeof markerCache === 'undefined' ? new Map() : markerCache; }, switchView, toast };\n`;
+const HOOKS = `\n;window.__t = { renderMap, openDetail, startCheckin, avatarInner, feedCardHtml, photoImgHtml, get lmById(){ return lmById; }, get LANDMARKS(){ return LANDMARKS; }, get myVisits(){ return myVisits; }, get clusterGroup(){ return clusterGroup; }, get markerCache(){ return typeof markerCache === 'undefined' ? new Map() : markerCache; }, switchView, toast, get filters(){ return filters; }, get leafletMap(){ return leafletMap; } };\n`;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   let file = path.join(ROOT, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
@@ -450,6 +450,36 @@ function baseFake(landmarks, extra) {
       await page.waitForTimeout(300);
       check('landmark name renders inert in the toast', !(await page.evaluate(() => window.__xss)));
       check('no uncaught page errors', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    // ---------------------------------------------------------------- picking a search result shows it on the map
+    console.log('\nsearch result opens on the map');
+    for (const from of ['home', 'map']) {
+      const { ctx, page, errors } = await newPage(browser, base, baseFake(landmarks), { storageState: seenOnboarding });
+      await page.goto(base + '/#/' + from, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.__t && window.__t.LANDMARKS.length === 1500 && document.getElementById('loadingScreen').classList.contains('hidden'), null, { timeout: 20000 });
+      // an active filter that hides the place must not leave a map without its pin
+      if (from === 'map') await page.evaluate(() => { window.__t.filters.regions = ['eilat']; window.__t.renderMap(); });
+      await page.evaluate(() => document.getElementById('openSearchBtn').click());
+      await page.fill('#searchInput', 'יעד 777');
+      await page.locator('#searchResults .mini-card[data-id="lm777"]').click();
+      await page.waitForTimeout(900);
+      const r = await page.evaluate(() => {
+        const t = window.__t, l = t.lmById.lm777, c = t.leafletMap.getCenter(), pin = document.querySelector('.lm-pin-wrap.is-selected');
+        const b = pin && pin.getBoundingClientRect(), m = document.getElementById('mapSvg').getBoundingClientRect();
+        return { hash: location.hash, mapActive: document.getElementById('view-map').classList.contains('active'), zoom: t.leafletMap.getZoom(),
+          onMap: t.leafletMap.getBounds().contains([l.lat, l.lon]), km: t.leafletMap.distance(c, [l.lat, l.lon]) / 1000,
+          pinVisible: !!b && b.top >= m.top && b.bottom <= m.bottom && b.left >= m.left && b.right <= m.right,
+          preview: document.getElementById('destPreview').classList.contains('open'), name: document.getElementById('destPreviewName').textContent,
+          sheet: document.getElementById('searchSheet').classList.contains('open') };
+      });
+      check(`from ${from}: map is shown, zoomed on the place`, r.hash === '#/map' && r.mapActive && r.zoom >= 14 && r.onMap && r.km < 1.5 && !r.sheet, JSON.stringify(r));
+      check(`from ${from}: its pin is selected and its card is open`, r.pinVisible && r.preview && r.name === 'יעד 777');
+      if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT + from + '.png' });
+      await page.click('#destPreviewOpen');
+      await page.waitForTimeout(300);
+      check(`from ${from}: the card leads to the full page`, await page.evaluate(() => location.hash === '#/destination/lm777' && document.getElementById('detailSheet').classList.contains('open')));
+      check(`from ${from}: no uncaught page errors`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
   } finally {

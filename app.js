@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // גרסת האפליקציה - יש לעדכן יחד עם ה-?v= בתג ה-script ב-index.html בכל דיפלוי, לצורך זיהוי גרסה ישנה בדפדפן
-const APP_VERSION = "20261216a1";
+const APP_VERSION = "20261226a1";
 // הדומיין הרשמי. מוטבע על תמונת-השיתוף שהאפליקציה מייצרת, ולכן הוא לא רק קונפיגורציה -
 // הוא מה שכל מי שרואה צילום כיבוש משותף יקליד. scripts/check_twa.js מוודא שהוא זהה
 // ל-host שב-twa-manifest.json, כדי שאריזת-האנדרואיד לא תצביע למקום אחר מהמיתוג.
@@ -6751,7 +6751,7 @@ function renderSearchDefault(){
     $("searchInput").value = chip.dataset.recentQ;
     renderSearchResults(chip.dataset.recentQ);
   });
-  el.querySelectorAll(".mini-card").forEach(card=> card.onclick = ()=>{ closeSheet("searchSheet","searchScrim"); goToDestination(card.dataset.id); });
+  el.querySelectorAll(".mini-card").forEach(card=> card.onclick = ()=> openSearchedPlace(card.dataset.id));
   wireMiniCardKeydown(el);
 }
 function renderSearchResults(query){
@@ -6764,10 +6764,14 @@ function renderSearchResults(query){
   el.innerHTML = results.map(l=> searchMiniCardHtml(l, REGIONS[l.region]+" · "+tierDotHtml(tierForDb(l.difficulty))+tierForDb(l.difficulty).label)).join("");
   el.querySelectorAll(".mini-card").forEach(card=> card.onclick = ()=>{
     addRecentSearch(query);
-    closeSheet("searchSheet","searchScrim");
-    goToDestination(card.dataset.id);
+    openSearchedPlace(card.dataset.id);
   });
   wireMiniCardKeydown(el);
+}
+function openSearchedPlace(id){
+  closeSheet("searchSheet","searchScrim");
+  addRecentlyViewed(id);
+  showPlaceOnMap(id);
 }
 function openSearchSheet(){
   $("searchInput").value = "";
@@ -8025,6 +8029,29 @@ function showPlacesOnMap(list, label){
       const bounds = L.latLngBounds(list.map(l=>[l.lat,l.lon]));
       leafletMap.fitBounds(bounds,{padding:[36,36]});
     }
+  },0);
+}
+// יעד בודד על המפה: זום למיקום שלו וכרטיס-התצוגה פתוח (הקשה עליו פותחת את עמוד היעד המלא)
+const PLACE_FOCUS_ZOOM = 14;
+function showPlaceOnMap(id){
+  const l = lmById[id]; if(!l) return;
+  if(!leafletMap){ goToDestination(id); return; }
+  // הדגל נצרך רק במעבר מסך; אם כבר על המפה הוא היה נשאר דלוק ומבטל את האיפוס בכניסה הבאה
+  if(currentView!=="map") keepMapFraming = true;
+  navigate("#/map");
+  // אחרי ה-setTimeout של switchView, שבו המפה מקבלת את הגודל האמיתי שלה
+  setTimeout(()=>{
+    // סינון פעיל שמסתיר את היעד היה משאיר מפה בלי הסיכה שחיפשו
+    if(!filteredLandmarks().some(x=>x.id===id)){
+      filters = defaultFilters();
+      syncFilterUI();
+      toast("הסינון במפה נוקה כדי להציג את היעד");
+    }
+    leafletMap.setView([l.lat,l.lon], PLACE_FOCUS_ZOOM, { animate:false });
+    openPreview(id);
+    // יעדים צמודים מתקבצים לעיגול-מספר גם בזום הזה - מתקרבים עד שהסיכה עצמה נראית
+    const entry = markerCache.get(id);
+    if(entry) clusterGroup.zoomToShowLayer(entry.marker);
   },0);
 }
 function timeAgo(iso){
