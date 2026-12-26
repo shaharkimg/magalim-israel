@@ -542,6 +542,46 @@
       "source": "/places/lm-35d07a86/",
       "destination": "/places/yeruham-navon-park/",
       "permanent": true
+    },
+    {
+      "source": "/places/xlsx-024",
+      "destination": "/regions/center/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-024/",
+      "destination": "/regions/center/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-133",
+      "destination": "/regions/north/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-133/",
+      "destination": "/regions/north/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-137",
+      "destination": "/regions/north/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-137/",
+      "destination": "/regions/north/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-209",
+      "destination": "/regions/center/",
+      "permanent": true
+    },
+    {
+      "source": "/places/xlsx-209/",
+      "destination": "/regions/center/",
+      "permanent": true
     }
   ]
 }
