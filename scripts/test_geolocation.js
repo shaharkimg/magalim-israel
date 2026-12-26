@@ -51,6 +51,7 @@ globalThis.$ = id => (els[id] = els[id] || {
 });
 globalThis.toast = m => toasts.push(m);
 globalThis.syncFilterUI = () => {};
+globalThis.syncDetailPrimary = () => {};
 globalThis.leafletMap = { setView() {}, getZoom: () => 8 };
 globalThis.currentView = 'map';
 let renders = 0;
@@ -427,6 +428,21 @@ check('but the preference stays, so the next map entry resumes', wantsLiveLocati
 
   clearManualLocation();
   check('clearing removes an approximate location too', globalThis.userLoc === null);
+
+  console.log('\n"כבשתי" is the main button only when a check-in could succeed');
+  const pick = (from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+  globalThis.activeTrip = null;
+  (0, eval)(pick('function haversine(', '// הערכת זמן') + pick('const CHECKIN_NEAR_KM', '// כפתור ראשי אחד')
+    + '; globalThis.isNearForCheckin = isNearForCheckin;');
+  const spot = { id: 'x', lat: 31.3156, lon: 35.3536 };
+  const at = (dLat, extra) => { globalThis.userLoc = { lat: spot.lat + dLat, lon: spot.lon, ...extra }; return isNearForCheckin(spot); };
+  check('1.1 km away is near', at(0.01) === true);
+  check('5.5 km away is not', at(0.05) === false);
+  check('a network-only location never counts as near', at(0, { approx: true }) === false);
+  globalThis.userLoc = null;
+  check('no location is not near', isNearForCheckin(spot) === false);
+  globalThis.activeTrip = { landmarkId: 'x' };
+  check('an active trip to this place always counts', isNearForCheckin(spot) === true);
 
   console.log(failures ? `\n${failures} FAILURE(S)\n` : '\nall checks passed\n');
   process.exit(failures ? 1 : 0);
