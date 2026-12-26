@@ -9,3 +9,12 @@ update public.landmarks set lat = 32.0806, lon = 34.7709 where id = 'tiuli-201' 
 update public.landmarks set description = 'שטח-טבע בעמק הירדן, סמוך לנהר הירדן ומדרום לכנרת.' where id = 'np-ovadia' and description = 'שטח-טבע ברמת הגולן המזרחית.';
 update public.landmarks set description = 'שרידי-יישוב עתיק בגליל, סמוך לקיבוץ עמיעד.' where id = 'np-gov-yosef' and description = 'שרידי-יישוב עתיק ברמת הגולן.';
 update public.landmarks set description = 'מצפה נמרוד — תצפית / פסגה בראש פינה, באזור צפון / גליל עליון ואצבע הגליל' where id = 'lm-b40bf2a7' and description = 'מצפה נמרוד — תצפית / פסגה באזור צפון / גולן וחרמון';
+
+-- מחיקת ארבעה יעדים שלא נמצא להם מקום אמיתי, לפי בקשת המשתמש. לפני המחיקה נבדק שאין עליהם
+-- נתוני משתמשים (ביקורים, רשימות, תמונות, דיווחים, חידות). הדפים הישנים מופנים לדף האזור ב-vercel.json.
+delete from public.landmarks where (id, name) in (
+  ('xlsx-024', 'עין ורד'),   -- רשום כמעיין, הנעץ היה על המושב עין ורד
+  ('xlsx-133', 'נחל מנשה'),  -- הנעץ היה על נחל נרבתה
+  ('xlsx-137', 'עין מנשה'),  -- הנעץ היה על קיבוץ עין שמר
+  ('xlsx-209', 'תל אשור')    -- הנעץ היה ליד צור משה, אין שם תל כזה
+);
